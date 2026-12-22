@@ -229,7 +229,16 @@ document.getElementById('billetes').addEventListener('click', e => {
   pintarCambio();
 });
 recibido.addEventListener('input', pintarCambio);
+// Las tarjetas escriben en el selector oculto y se marcan según lo que este diga.
+document.querySelectorAll('.metodo').forEach(boton => boton.addEventListener('click', () => {
+  const selector = document.getElementById('metodo-pago');
+  selector.value = boton.dataset.metodo;
+  selector.dispatchEvent(new Event('change', { bubbles: true }));
+}));
+
 document.getElementById('metodo-pago').addEventListener('change', e => {
+  document.querySelectorAll('.metodo').forEach(boton =>
+    boton.setAttribute('aria-pressed', String(boton.dataset.metodo === e.target.value)));
   document.getElementById('bloque-efectivo').hidden = !['EFECTIVO', 'MIXTO'].includes(e.target.value);
   document.getElementById('bloque-mixto').hidden = !esMixto();
   pintarCambio();
