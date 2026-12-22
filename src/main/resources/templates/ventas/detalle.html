@@ -12,7 +12,7 @@
         <p th:text="'Cliente: ' + (${venta.clienteNombre} ?: 'Consumidor final') + (${venta.clienteDocumento} != null ? ' · ' + ${venta.clienteDocumento} : '')">Cliente</p>
       </div>
       <div style="display: flex; gap: 0.6rem;">
-        <a th:href="@{/recibos/{id}(id=${venta.id})}" class="btn btn-ghost">Imprimir recibo</a>
+        <button type="button" class="btn btn-ghost" id="imprimir-recibo" th:attr="data-id=${venta.id}">Imprimir recibo</button>
         <a th:href="@{/ventas}" class="btn btn-primary">Volver a ventas</a>
       </div>
     </div>
@@ -70,5 +70,11 @@
       <button type="submit" class="btn btn-danger-soft">Anular y devolver stock</button>
     </form>
   </main>
+  <p id="estado-pos" role="status"></p>
+  <script th:src="@{/js/imprimir.js}"></script>
+  <script>
+    document.getElementById('imprimir-recibo').addEventListener('click', e =>
+      imprimirRecibo(e.target.dataset.id, texto => { document.getElementById('estado-pos').textContent = texto; }));
+  </script>
 </body>
 </html>

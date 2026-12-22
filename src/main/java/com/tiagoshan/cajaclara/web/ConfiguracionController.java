@@ -13,28 +13,32 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
-public class DispositivosController {
+public class ConfiguracionController {
 
     private final PuntoDeVentaService pos;
 
-    public DispositivosController(PuntoDeVentaService pos) {
+    private final ComercioService comercio;
+
+    public ConfiguracionController(PuntoDeVentaService pos, ComercioService comercio) {
+        this.comercio = comercio;
         this.pos = pos;
     }
 
-    @GetMapping("/dispositivos")
+    @GetMapping("/configuracion")
     public String pantalla(Model model) {
         model.addAttribute("estado", pos.estado());
-        return "dispositivos";
+        model.addAttribute("comercio", comercio.actual());
+        return "configuracion";
     }
 
     /** La pantalla lo consulta cada pocos segundos para notar lo que se conecta. */
-    @GetMapping("/dispositivos/estado")
+    @GetMapping("/configuracion/estado")
     @ResponseBody
     public PuntoDeVentaService.Estado estado() {
         return pos.estado();
     }
 
-    @PostMapping("/dispositivos")
+    @PostMapping("/configuracion")
     public String guardar(@RequestParam(required = false) String impresora, @RequestParam int columnas,
             @RequestParam(defaultValue = "false") boolean imprimirAlCobrar,
             @RequestParam(defaultValue = "false") boolean abrirCajon, RedirectAttributes redireccion) {
@@ -42,14 +46,21 @@ public class DispositivosController {
                 () -> pos.guardar(new Ajustes(impresora, columnas, imprimirAlCobrar, abrirCajon)));
     }
 
-    @PostMapping("/dispositivos/prueba")
+    @PostMapping("/configuracion/comercio")
+    public String guardarComercio(@RequestParam String nombre, @RequestParam String nit,
+            @RequestParam String direccion, @RequestParam String telefono, RedirectAttributes redireccion) {
+        return hacer(redireccion, "Datos del comercio guardados.",
+                () -> comercio.guardar(new Negocio(nombre, nit, direccion, telefono)));
+    }
+
+    @PostMapping("/configuracion/prueba")
     public String prueba(RedirectAttributes redireccion) {
         return hacer(redireccion, "Página de prueba enviada.", () -> pos.enviar(
                 new TicketEscPos(pos.ajustes().columnas()).centrado("CajaClara").centrado("Prueba de impresión")
                         .separador().fila("Tildes y eñe", "áéíóú ñ").separador().cortar().bytes()));
     }
 
-    @PostMapping("/dispositivos/cajon")
+    @PostMapping("/configuracion/cajon")
     public String cajon(RedirectAttributes redireccion) {
         return hacer(redireccion, "Orden de apertura enviada al cajón.",
                 () -> pos.enviar(new TicketEscPos(48).abrirCajon().bytes()));
@@ -62,6 +73,6 @@ public class DispositivosController {
         } catch (ConflictoException e) {
             redireccion.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/dispositivos";
+        return "redirect:/configuracion";
     }
 }

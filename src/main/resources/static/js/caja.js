@@ -215,13 +215,20 @@ const ultima = sessionStorage.getItem('ultimaVenta');
 if (ultima) {
   sessionStorage.removeItem('ultimaVenta');
   mostrarEstado(ultima, true);
-  const enlace = crear('a', 'Imprimir recibo', 'btn btn-ghost btn-sm');
-  enlace.href = '/recibos/' + Number(sessionStorage.getItem('ultimoRecibo'));
-  enlace.target = '_blank';
-  document.querySelector('#estado-cobro .alert').append(document.createElement('br'), enlace);
+  const idRecibo = Number(sessionStorage.getItem('ultimoRecibo'));
+  const aviso = crear('span', '', 'aviso-impresion');
+  const boton = crear('button', 'Imprimir recibo', 'btn btn-ghost btn-sm');
+  boton.type = 'button';
+  const avisar = texto => { aviso.textContent = texto; };
+  boton.onclick = async () => {
+    boton.disabled = true;
+    await imprimirRecibo(idRecibo, avisar);
+    boton.disabled = false;
+  };
+  document.querySelector('#estado-cobro .alert').append(document.createElement('br'), boton, aviso);
   sellarTicket();
   document.body.classList.add('ticket-abierto');
-  imprimirEnPos(Number(sessionStorage.getItem('ultimoRecibo')));
+  imprimirRecibo(idRecibo, avisar, true);
 }
 
 // En pantallas angostas el ticket se abre como panel desde abajo.
@@ -261,18 +268,6 @@ cliente.addEventListener('keydown', e => {
   }
 });
 document.addEventListener('click', e => { if (!cliente.contains(e.target)) cliente.open = false; });
-
-// Si hay impresora térmica y el ajuste está activo, el recibo sale solo.
-async function imprimirEnPos(id) {
-  const respuesta = await fetch('/recibos/' + id + '/pos?automatico=true', {
-    method: 'POST',
-    headers: { 'X-CSRF-TOKEN': document.querySelector('input[name="_csrf"]').value }
-  });
-  const resultado = await respuesta.json().catch(() => ({}));
-  if (resultado.mensaje) {
-    document.querySelector('#estado-cobro .alert').append(document.createElement('br'), resultado.mensaje);
-  }
-}
 
 escucharLector(codigo => {
   const tarjeta = tarjetas.find(t => t.dataset.sku.toLowerCase() === codigo.toLowerCase());

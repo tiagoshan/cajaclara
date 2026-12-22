@@ -327,3 +327,8 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 #estado-pos:empty { display: none; }
 @media (max-width: 640px) { .ajustes { grid-template-columns: 1fr; } }
 @media print { #estado-pos { display: none; } }
+.ajustes h2 { grid-column: 1 / -1; margin: 0; font-size: 1.1rem; }
+.comercio { grid-template-columns: 1fr 1fr; margin-bottom: 1.25rem; }
+.aviso-impresion { display: block; margin-top: 0.4rem; font-size: 0.85rem; }
+#estado-pos { text-align: center; }
+@media (max-width: 640px) { .comercio { grid-template-columns: 1fr; } }

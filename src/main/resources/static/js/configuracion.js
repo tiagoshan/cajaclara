@@ -4,7 +4,7 @@ const lista = document.getElementById('impresora');
 
 async function revisarImpresoras() {
   try {
-    const estado = await (await fetch('/dispositivos/estado')).json();
+    const estado = await (await fetch('/configuracion/estado')).json();
     enUso.textContent = estado.enUso || 'No detectada';
     tarjeta.classList.toggle('conectado', !!estado.enUso);
     const nombres = estado.impresoras.map(i => i.nombre);

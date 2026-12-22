@@ -25,6 +25,16 @@ class PuntoDeVentaTests {
     @Autowired
     PuntoDeVentaService pos;
 
+    @Autowired
+    com.tiagoshan.cajaclara.web.ComercioService comercio;
+
+    @Test
+    void losDatosDelComercioSeGuardan() {
+        comercio.guardar(new com.tiagoshan.cajaclara.web.Negocio(" Tienda Uno ", "1-1", "Calle 1", "111"));
+
+        assertThat(comercio.actual().nombre()).isEqualTo("Tienda Uno");
+    }
+
     @Test
     void soloEligeSolaUnaImpresoraDeRecibos() {
         String laser = "HPF80DACEC0BD1(HP Laser MFP 131)";

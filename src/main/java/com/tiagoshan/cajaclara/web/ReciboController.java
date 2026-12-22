@@ -7,7 +7,6 @@ import com.tiagoshan.cajaclara.pos.TicketEscPos;
 import com.tiagoshan.cajaclara.ventas.MetodoPago;
 import com.tiagoshan.cajaclara.ventas.VentaRespuesta;
 import com.tiagoshan.cajaclara.ventas.VentaService;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -20,30 +19,30 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 /** Recibo para impresora térmica. El cajero solo puede abrir sus propias ventas. */
 @Controller
-@EnableConfigurationProperties(Negocio.class)
 public class ReciboController {
 
     private final VentaService ventas;
-    private final Negocio negocio;
+    private final ComercioService comercio;
 
     private final PuntoDeVentaService pos;
     private final Dinero dinero;
 
-    public ReciboController(VentaService ventas, Negocio negocio, PuntoDeVentaService pos, Dinero dinero) {
+    public ReciboController(VentaService ventas, ComercioService comercio, PuntoDeVentaService pos, Dinero dinero) {
         this.pos = pos;
         this.dinero = dinero;
         this.ventas = ventas;
-        this.negocio = negocio;
+        this.comercio = comercio;
     }
 
-    public record Resultado(boolean impreso, String mensaje) {
+    public record Resultado(boolean impreso, boolean sinImpresora, String mensaje) {
     }
 
     @GetMapping("/recibos/{id}")
     public String recibo(@PathVariable Long id, Authentication sesion, Model model) {
         VentaRespuesta venta = ventaVisible(id, sesion);
         model.addAttribute("venta", VentaVista.de(venta));
-        model.addAttribute("negocio", negocio);
+        model.addAttribute("negocio", comercio.actual());
+        model.addAttribute("columnas", pos.ajustes().columnas());
         return "recibo";
     }
 
@@ -54,15 +53,16 @@ public class ReciboController {
             Authentication sesion) {
         VentaRespuesta venta = ventaVisible(id, sesion);
         Ajustes ajustes = pos.ajustes();
-        if (automatico && (!ajustes.imprimirAlCobrar() || pos.enUso().isEmpty())) {
-            return new Resultado(false, null);
+        boolean sinImpresora = pos.enUso().isEmpty();
+        if (sinImpresora || (automatico && !ajustes.imprimirAlCobrar())) {
+            return new Resultado(false, sinImpresora, null);
         }
         boolean cajon = automatico && ajustes.abrirCajon() && venta.metodoPago() == MetodoPago.EFECTIVO;
         try {
             pos.enviar(ticket(venta, ajustes.columnas(), cajon));
-            return new Resultado(true, "Recibo enviado a la impresora.");
+            return new Resultado(true, false, "Recibo enviado a la impresora.");
         } catch (ConflictoException e) {
-            return new Resultado(false, e.getMessage());
+            return new Resultado(false, false, e.getMessage());
         }
     }
 
@@ -78,6 +78,7 @@ public class ReciboController {
     private byte[] ticket(VentaRespuesta venta, int columnas, boolean cajon) {
         VentaVista v = VentaVista.de(venta);
         TicketEscPos t = new TicketEscPos(columnas);
+        Negocio negocio = comercio.actual();
         if (cajon) {
             t.abrirCajon();
         }

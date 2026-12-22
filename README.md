@@ -11,7 +11,7 @@ Sistema de inventario y caja para una tienda pequeña. El administrador gestiona
 | **Caja** | Filtro por categoría, cantidades editables, descuento, cálculo del cambio y recibo para impresora térmica, datos del cliente y lector de códigos |
 | **Ventas** | Filtros por fecha, método y estado; anulación con devolución del stock; exportación a CSV |
 | **Productos** | Búsqueda, filtros, orden por columna, ajuste de stock e historial de movimientos |
-| **Dispositivos** | Detección de la impresora térmica, prueba de impresión y apertura del cajón |
+| **Configuración** | Datos del comercio, elección de la impresora, prueba de impresión y cajón |
 | **Panel** | Ventas por día, productos más vendidos, métodos de pago y productos por reponer |
 
 ![Panel con gráficas de ventas](docs/panel.png)
@@ -40,11 +40,13 @@ Cada regla tiene su prueba en [`VentaTests`](src/test/java/com/tiagoshan/cajacla
 
 ## Recibo e impresión POS
 
-Al cobrar, o desde el detalle de una venta, se abre un recibo en formato de 80 mm o 58 mm (`/recibos/{id}`). Se imprime desde el navegador con cualquier impresora térmica instalada en el sistema operativo: en el diálogo de impresión se elige la impresora, sin márgenes ni encabezados. El cajero solo puede abrir los recibos de sus ventas.
+Al cobrar, o desde el detalle de una venta, **Imprimir recibo** lo imprime en 80 mm o 58 mm, según lo elegido en **Configuración**. La hoja del recibo también está en `/recibos/{id}`. El cajero solo puede imprimir los recibos de sus ventas.
 
 Cada venta recibe un número consecutivo que se conserva aunque se anule. El nombre y el documento del cliente son opcionales; sin ellos el recibo dice "Consumidor final".
 
-Los datos del negocio se configuran con `NEGOCIO_NOMBRE`, `NEGOCIO_NIT`, `NEGOCIO_DIRECCION` y `NEGOCIO_TELEFONO`.
+Los datos del comercio se editan en **Configuración**; mientras no se guarden, se usan `NEGOCIO_NOMBRE`, `NEGOCIO_NIT`, `NEGOCIO_DIRECCION` y `NEGOCIO_TELEFONO`.
+
+**Imprimir recibo** no cambia de pantalla: envía el recibo a la impresora POS o, si no se detecta una, abre el diálogo de impresión del navegador.
 
 > El recibo **no es una factura electrónica**: la numeración es interna, no está autorizada ni se envía a la DIAN.
 
@@ -54,7 +56,7 @@ La aplicación debe ejecutarse en el mismo computador al que se conectan los equ
 
 | Dispositivo | Cómo funciona |
 |---|---|
-| Impresora térmica ESC/POS | Se instala en el sistema operativo y se detecta sola si su nombre es el de una impresora de recibos; si no, se elige en **Dispositivos** |
+| Impresora térmica ESC/POS | Se instala en el sistema operativo y se detecta sola si su nombre es el de una impresora de recibos; si no, se elige en **Configuración** |
 | Cajón monedero | Conectado a la impresora; se abre en las ventas en efectivo |
 | Lector de códigos de barras | Funciona como teclado, sin configuración. El código debe coincidir con el SKU del producto |
 

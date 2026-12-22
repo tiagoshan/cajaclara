@@ -1,19 +1,32 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragmentos :: cabeza('Dispositivos')}"></head>
+<head th:replace="~{fragmentos :: cabeza('Configuración')}"></head>
 <body class="app-shell">
-  <header th:replace="~{fragmentos :: barra('dispositivos')}"></header>
+  <header th:replace="~{fragmentos :: barra('configuracion')}"></header>
 
   <main class="container" style="max-width: 980px;">
     <div class="page-head anim-rise">
       <div>
-        <h1>Dispositivos</h1>
-        <p>Conecta tu impresora o lector a este equipo: la detección se actualiza sola.</p>
+        <h1>Configuración</h1>
+        <p>Datos de tu comercio y equipos conectados a esta caja.</p>
       </div>
     </div>
 
     <div th:if="${mensaje}" class="alert alert-ok" th:text="${mensaje}"></div>
     <div th:if="${error}" class="alert alert-err" th:text="${error}"></div>
+
+    <form class="card ajustes comercio anim-rise" th:action="@{/configuracion/comercio}" method="post">
+      <h2>Datos del comercio</h2>
+      <div class="field"><label for="nombre">Nombre o razón social</label>
+        <input id="nombre" name="nombre" class="input" maxlength="80" required th:value="${comercio.nombre}"></div>
+      <div class="field"><label for="nit">NIT</label>
+        <input id="nit" name="nit" class="input" maxlength="30" required th:value="${comercio.nit}"></div>
+      <div class="field"><label for="direccion">Dirección</label>
+        <input id="direccion" name="direccion" class="input" maxlength="120" required th:value="${comercio.direccion}"></div>
+      <div class="field"><label for="telefono">Teléfono</label>
+        <input id="telefono" name="telefono" class="input" maxlength="40" required th:value="${comercio.telefono}"></div>
+      <div class="filtros-acciones"><button type="submit" class="btn btn-primary">Guardar datos</button></div>
+    </form>
 
     <div class="kpi-grid anim-stagger">
       <div class="kpi dispositivo" id="tarjeta-impresora" th:classappend="${estado.enUso != null} ? 'conectado'">
@@ -26,7 +39,7 @@
       </div>
     </div>
 
-    <form class="card ajustes anim-rise" th:action="@{/dispositivos}" method="post">
+    <form class="card ajustes anim-rise" th:action="@{/configuracion}" method="post">
       <div class="field"><label for="impresora">Impresora</label>
         <select id="impresora" name="impresora" class="select">
           <option value="">Detectar automáticamente</option>
@@ -43,15 +56,15 @@
              th:checked="${estado.ajustes.imprimirAlCobrar}"> Imprimir el recibo al cobrar</label>
       <label class="opcion"><input type="checkbox" name="abrirCajon" value="true"
              th:checked="${estado.ajustes.abrirCajon}"> Abrir el cajón en ventas en efectivo</label>
-      <div class="filtros-acciones"><button type="submit" class="btn btn-primary">Guardar</button></div>
+      <div class="filtros-acciones"><button type="submit" class="btn btn-primary">Guardar impresora</button></div>
     </form>
 
     <div class="pruebas anim-rise">
-      <form th:action="@{/dispositivos/prueba}" method="post"><button type="submit" class="btn btn-ghost">Imprimir prueba</button></form>
-      <form th:action="@{/dispositivos/cajon}" method="post"><button type="submit" class="btn btn-ghost">Abrir cajón</button></form>
+      <form th:action="@{/configuracion/prueba}" method="post"><button type="submit" class="btn btn-ghost">Imprimir prueba</button></form>
+      <form th:action="@{/configuracion/cajon}" method="post"><button type="submit" class="btn btn-ghost">Abrir cajón</button></form>
     </div>
   </main>
   <script th:src="@{/js/lector.js}"></script>
-  <script th:src="@{/js/dispositivos.js}"></script>
+  <script th:src="@{/js/configuracion.js}"></script>
 </body>
 </html>

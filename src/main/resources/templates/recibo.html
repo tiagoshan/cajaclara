@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragmentos :: cabeza('Recibo ' + ${venta.factura})}"></head>
-<body class="vista-recibo">
+<body class="vista-recibo" th:attr="data-ancho-papel=${columnas == 32 ? '58' : '80'}">
   <nav class="recibo-acciones" aria-label="Opciones de impresión">
     <div class="chips">
       <button type="button" class="chip is-on" data-ancho="80" aria-pressed="true">80 mm</button>
@@ -9,12 +9,9 @@
     </div>
     <div class="chips">
       <button type="button" class="btn btn-primary" id="imprimir">Imprimir</button>
-      <button type="button" class="btn btn-ghost" id="imprimir-pos" th:attr="data-id=${venta.id}">Imprimir en POS</button>
       <a class="btn btn-ghost" th:href="@{/caja}">Volver a la caja</a>
     </div>
   </nav>
-  <p id="estado-pos" role="status"></p>
-  <form th:action="@{/logout}" method="post" hidden></form>
 
   <article class="papel">
     <header class="papel-centro">
