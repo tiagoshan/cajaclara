@@ -1,0 +1,159 @@
+package com.tiagoshan.cajaclara.ventas;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.tiagoshan.cajaclara.PostgresDePrueba;
+import com.tiagoshan.cajaclara.comun.ConflictoException;
+import com.tiagoshan.cajaclara.productos.Producto;
+import com.tiagoshan.cajaclara.productos.ProductoRepository;
+import com.tiagoshan.cajaclara.usuarios.Rol;
+import com.tiagoshan.cajaclara.usuarios.Usuario;
+import com.tiagoshan.cajaclara.usuarios.UsuarioRepository;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+/** Las cuatro reglas de una venta. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(PostgresDePrueba.class)
+class VentaTests {
+
+    private static final String CAJERO = "cajera-de-prueba";
+
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    VentaService servicio;
+    @Autowired
+    VentaRepository ventas;
+    @Autowired
+    ProductoRepository productos;
+    @Autowired
+    UsuarioRepository usuarios;
+
+    @BeforeEach
+    void preparar() {
+        if (usuarios.findByNombre(CAJERO).isEmpty()) {
+            usuarios.save(new Usuario(CAJERO, "sin-login", Rol.CAJERO));
+        }
+        limpiar();
+    }
+
+    @AfterEach
+    void limpiar() {
+        ventas.deleteAll();
+        productos.deleteAll();
+    }
+
+    private Producto producto(String codigo, int stock) {
+        return productos.save(new Producto(codigo, "Producto " + codigo, new BigDecimal("1000.00"), stock));
+    }
+
+    private int stockDe(Producto p) {
+        return productos.findById(p.getId()).orElseThrow().getStock();
+    }
+
+    private static VentaPeticion.Linea linea(Producto p, int cantidad) {
+        return new VentaPeticion.Linea(p.getId(), cantidad);
+    }
+
+    private ResultActions vender(Producto p, int cantidad) throws Exception {
+        return mvc.perform(post("/api/ventas").contentType(MediaType.APPLICATION_JSON).content("""
+                {"lineas":[{"productoId":%d,"cantidad":%d}]}
+                """.formatted(p.getId(), cantidad)));
+    }
+
+    @Test
+    @WithMockUser(username = CAJERO, roles = "CAJERO")
+    void vendeYDescuentaElStock() throws Exception {
+        Producto p = producto("V1", 5);
+
+        vender(p, 2).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.total").value(2000.0))
+                .andExpect(jsonPath("$.cajero").value(CAJERO));
+
+        assertThat(stockDe(p)).isEqualTo(3);
+    }
+
+    @Test
+    @WithMockUser(username = CAJERO, roles = "CAJERO")
+    void noVendeMasDeLoQueHay() throws Exception {
+        Producto p = producto("V1", 1);
+
+        vender(p, 2).andExpect(status().isConflict());
+
+        assertThat(stockDe(p)).isEqualTo(1);
+    }
+
+    @Test
+    void siUnaLineaFallaNoSeDescuentaNinguna() {
+        Producto hay = producto("V1", 5);
+        Producto agotado = producto("V2", 0);
+        var peticion = new VentaPeticion(List.of(linea(hay, 2), linea(agotado, 1)));
+
+        assertThatThrownBy(() -> servicio.registrar(CAJERO, peticion)).isInstanceOf(ConflictoException.class);
+
+        assertThat(stockDe(hay)).isEqualTo(5);
+        assertThat(ventas.count()).isZero();
+    }
+
+    @Test
+    void cambiarElPrecioNoAlteraVentasAnteriores() {
+        Producto p = producto("V1", 5);
+        Long id = servicio.registrar(CAJERO, new VentaPeticion(List.of(linea(p, 1)))).id();
+
+        Producto actual = productos.findById(p.getId()).orElseThrow();
+        actual.actualizar("V1", "Producto V1", new BigDecimal("9999.00"), 4);
+        productos.save(actual);
+
+        assertThat(servicio.obtener(id).lineas().get(0).precioUnitario()).isEqualByComparingTo("1000.00");
+    }
+
+    @Test
+    void dosCajerosNoVendenLaMismaUltimaUnidad() throws Exception {
+        for (int intento = 0; intento < 10; intento++) {
+            Producto p = producto("C" + intento, 1);
+            var peticion = new VentaPeticion(List.of(linea(p, 1)));
+            Callable<Boolean> venta = () -> {
+                try {
+                    servicio.registrar(CAJERO, peticion);
+                    return true;
+                } catch (ConflictoException sinStock) {
+                    return false;
+                }
+            };
+
+            var resultados = new ArrayList<Boolean>();
+            var hilos = Executors.newFixedThreadPool(2);
+            try {
+                for (Future<Boolean> f : hilos.invokeAll(List.of(venta, venta))) {
+                    resultados.add(f.get());
+                }
+            } finally {
+                hilos.shutdown();
+            }
+
+            assertThat(resultados).containsExactlyInAnyOrder(true, false);
+            assertThat(stockDe(p)).isZero();
+        }
+    }
+}

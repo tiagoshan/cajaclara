@@ -1,5 +1,6 @@
 package com.tiagoshan.cajaclara.productos;
 
+import com.tiagoshan.cajaclara.comun.ConflictoException;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -37,6 +38,13 @@ public class Producto {
         this.nombre = nombre;
         this.precio = precio;
         this.stock = stock;
+    }
+
+    public void descontar(int cantidad) {
+        if (cantidad > stock) {
+            throw new ConflictoException("Stock insuficiente de " + nombre + ": quedan " + stock);
+        }
+        stock -= cantidad;
     }
 
     public void desactivar() {

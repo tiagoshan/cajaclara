@@ -29,5 +29,5 @@ Las pruebas levantan su propio PostgreSQL con Testcontainers, así que Docker de
 - [x] Base del proyecto, PostgreSQL y CI
 - [x] Productos
 - [x] Usuarios y JWT
-- [ ] Ventas y stock
+- [x] Ventas y stock
 - [ ] Datos de ejemplo y capturas
