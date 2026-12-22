@@ -207,14 +207,31 @@ function pintarMixto() {
   const marca = document.getElementById('mixto-efectivo');
   marca.textContent = resto < 0 ? 'Sobran ' + formato.format(-resto) : formato.format(resto);
   marca.classList.toggle('falta', resto < 0);
+  pintarBarraMixta(resto);
+}
+
+// La barra reparte el total entre los tres métodos; en rojo si lo escrito se pasa.
+function pintarBarraMixta(resto) {
+  const barra = document.getElementById('barra-mixto');
+  const total = Math.max(totalConDescuento(), Number(pagoTarjeta.value) + Number(pagoTransferencia.value));
+  [Number(pagoTarjeta.value), Number(pagoTransferencia.value), Math.max(resto, 0)].forEach((parte, i) =>
+    barra.children[i].style.width = (total > 0 ? Math.max(parte, 0) / total * 100 : 0) + '%');
+  barra.classList.toggle('sobra', resto < 0);
 }
 
 function pintarCambio() {
   pintarMixto();
   const cambio = document.getElementById('ticket-cambio');
   const diferencia = recibido.value === '' ? 0 : Number(recibido.value) - Math.max(parteEnEfectivo(), 0);
-  cambio.textContent = diferencia < 0 ? 'Faltan ' + formato.format(-diferencia) : formato.format(diferencia);
+  contarHasta(cambio, diferencia, v => v < 0 ? 'Faltan ' + formato.format(-v) : formato.format(v));
   cambio.classList.toggle('falta', diferencia < 0);
+  // el cambio por devolver se resalta cada vez que cambia
+  if (cambio.porDevolver !== diferencia) {
+    cambio.porDevolver = diferencia;
+    cambio.classList.remove('por-devolver');
+    void cambio.offsetWidth;
+    cambio.classList.toggle('por-devolver', diferencia > 0);
+  }
 }
 
 document.getElementById('descuentos').addEventListener('click', e => {

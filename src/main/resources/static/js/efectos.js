@@ -45,6 +45,67 @@ function sellarTicket() {
   sello.addEventListener('animationend', () => sello.remove());
 }
 
+// Cuánto hay que moverse para ir de un elemento al centro de un botón.
+function hacia(desde, idBoton) {
+  const a = desde.getBoundingClientRect();
+  const b = document.getElementById(idBoton).getBoundingClientRect();
+  return { x: b.left + b.width / 2 - (a.left + a.width / 2), y: b.top + b.height / 2 - (a.top + a.height / 2) };
+}
+
+function latirReloj() {
+  const reloj = document.getElementById('btn-espera');
+  reloj.classList.remove('recibe');
+  void reloj.offsetWidth;
+  reloj.classList.add('recibe');
+}
+
+// Venta en espera: el ticket se pliega y vuela hasta el reloj.
+function guardarEnReloj(lineas) {
+  if (sinMovimiento || !lineas || !lineas.animate) return;
+  const copia = fantasma(lineas, 'fantasma-espera');
+  const d = hacia(copia, 'btn-espera');
+  copia.animate([
+    { transform: 'translate(0, 0) scale(1, 1)' },
+    { transform: 'translate(0, 0) scale(1, 0.45)', offset: 0.35 },
+    { transform: `translate(${d.x}px, ${d.y}px) scale(0.05, 0.05)`, opacity: 0.5 }
+  ], { duration: 700, easing: 'cubic-bezier(0.5, 0, 0.3, 1)', fill: 'forwards' }).onfinish = () => {
+    copia.remove();
+    latirReloj();
+  };
+}
+
+// Al recuperarla, el ticket sale del reloj y se despliega en su sitio.
+function sacarDelReloj(lineas) {
+  if (sinMovimiento || !lineas || !lineas.animate) return;
+  const d = hacia(lineas, 'btn-espera');
+  latirReloj();
+  lineas.animate([
+    { transform: `translate(${d.x}px, ${d.y}px) scale(0.05, 0.05)`, opacity: 0.3 },
+    { transform: 'translate(0, 0) scale(1, 0.45)', opacity: 1, offset: 0.65 },
+    { transform: 'translate(0, 0) scale(1, 1)' }
+  ], { duration: 650, delay: 150, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'backwards' });
+}
+
+// Una cifra sube o baja contando hasta su nuevo valor.
+function contarHasta(elemento, valor, escribir) {
+  cancelAnimationFrame(elemento.cuadro);
+  const desde = elemento.valorVisto || 0;
+  if (sinMovimiento || desde === valor) {
+    elemento.valorVisto = valor;
+    elemento.textContent = escribir(valor);
+    return;
+  }
+  let inicio;
+  const paso = ahora => {
+    inicio ??= ahora;
+    const avance = Math.min((ahora - inicio) / 450, 1);
+    elemento.valorVisto = avance === 1 ? valor : Math.round(desde + (valor - desde) * (1 - (1 - avance) ** 3));
+    elemento.textContent = escribir(elemento.valorVisto);
+    if (avance < 1) elemento.cuadro = requestAnimationFrame(paso);
+  };
+  elemento.cuadro = requestAnimationFrame(paso);
+}
+
 // Copia flotante de algo que se va a borrar: los datos cambian ya, la animación ocurre encima.
 function fantasma(origen, clase) {
   const r = origen.getBoundingClientRect();

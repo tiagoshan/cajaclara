@@ -9,7 +9,7 @@ Sistema de inventario y caja para una tienda pequeña. El administrador gestiona
 | Sección | Opciones |
 |---|---|
 | **Turno** | Apertura con base, entradas y salidas de efectivo, conteo por billetes y cierre imprimible |
-| **Caja** | Cobro mixto (una factura repartida entre efectivo, tarjeta y transferencia; el cierre de caja suma cada parte), imprimir cotización, animaciones al borrar un artículo o el ticket, cambiar nombre o precio en una sola factura, ventas en espera, filtro por categoría, cantidades editables, descuento, cálculo del cambio y recibo para impresora térmica, datos del cliente y lector de códigos |
+| **Caja** | Cobro mixto (una factura repartida entre efectivo, tarjeta y transferencia; el cierre de caja suma cada parte), imprimir cotización, animaciones al borrar un artículo o el ticket, cambiar nombre o precio en una sola factura, ventas en espera, filtro por categoría, cantidades editables, descuento, cálculo del cambio y recibo para impresora térmica, datos del cliente y lector de códigos. Animaciones al dejar y recuperar ventas en espera, en el cambio a devolver y en el reparto del pago mixto. |
 | **Ventas** | Devoluciones parciales, filtros por fecha, método y estado; anulación con devolución del stock; exportación a CSV |
 | **Compras** | Proveedores y facturas de compra: suman la mercancía al stock y recalculan el costo promedio |
 | **Productos** | Precio de compra y margen, búsqueda, filtros, orden por columna, ajuste de stock e historial de movimientos |

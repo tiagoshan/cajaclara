@@ -52,6 +52,7 @@ function dejarEnEspera() {
   guardarEspera([...leerEspera(), fotoDelTicket()]);
   ponerCliente('', '');
   ponerMetodo('EFECTIVO');
+  guardarEnReloj(porId('ticket-lineas'));
   limpiarTicket();
 }
 
@@ -63,6 +64,7 @@ function retomar(id) {
   if (ticket.size) resto.push(fotoDelTicket());
 
   const avisos = [];
+  if (ticket.size) guardarEnReloj(porId('ticket-lineas'));
   limpiarTicket();
   venta.lineas.forEach(l => {
     const d = tarjetas.find(t => t.dataset.id === (l.productoId || l.id))?.dataset;
@@ -87,6 +89,7 @@ function retomar(id) {
   ponerCliente(venta.cliente, venta.documento);
   pintarTicket();
   guardarEspera(resto);
+  sacarDelReloj(porId('ticket-lineas'));
   if (ticket.size && totalConDescuento() !== venta.total) {
     avisos.push('el total cambió de ' + formato.format(venta.total) + ' a ' + formato.format(totalConDescuento()));
   }
