@@ -1,6 +1,6 @@
 # CajaClara
 
-Sistema de inventario y caja para una tienda pequeña. El administrador gestiona el inventario y revisa las cifras; el cajero registra las ventas y el stock se descuenta solo.
+Punto de venta para una tienda pequeña: cobra, descuenta el stock solo y permite saber al final del turno si la caja cuadra, quién debe y cuánto se ganó.
 
 ![Pantalla de caja](docs/caja.png)
 
@@ -8,15 +8,13 @@ Sistema de inventario y caja para una tienda pequeña. El administrador gestiona
 
 | Sección | Opciones |
 |---|---|
-| **Clientes** | Fiado con cupo por cliente, abonos, deuda total por cobrar e historial de cada cuenta |
-| **Turno** | Apertura con base, entradas y salidas de efectivo, conteo por billetes y cierre imprimible |
-| **Caja** | Cobro mixto (una factura repartida entre efectivo, tarjeta y transferencia; el cierre de caja suma cada parte), imprimir cotización, animaciones al borrar un artículo o el ticket, cambiar nombre o precio en una sola factura, ventas en espera, filtro por categoría, cantidades editables, descuento, cálculo del cambio y recibo para impresora térmica, datos del cliente y lector de códigos. Animaciones al dejar y recuperar ventas en espera, en el cambio a devolver y en el reparto del pago mixto. |
-| **Ventas** | Devoluciones parciales, filtros por fecha, método y estado; anulación con devolución del stock; exportación a CSV |
-| **Compras** | Proveedores y facturas de compra: suman la mercancía al stock y recalculan el costo promedio |
-| **Productos** | Precio de compra y margen, búsqueda, filtros, orden por columna, ajuste de stock e historial de movimientos |
-| **Auditoría** | Quién cambió precios, anuló, devolvió, cerró turnos o falló el PIN (solo administrador) |
-| **Configuración** | PIN de autorización, datos del comercio, elección de la impresora, prueba de impresión y cajón |
-| **Panel** | Ganancia del periodo, ventas por día, productos más vendidos, métodos de pago y productos por reponer |
+| **Caja** | Efectivo, tarjeta, transferencia, pago mixto o fiado; descuentos, ventas en espera, cotizaciones, lector de códigos y recibo térmico |
+| **Turno** | Apertura con base, entradas y salidas, conteo por billetes y cierre imprimible |
+| **Clientes** | Fiado con cupo, abonos y deuda por cobrar |
+| **Ventas** | Devoluciones parciales, anulaciones, filtros y exportación a CSV |
+| **Productos y compras** | Stock, proveedores, costo promedio y margen |
+| **Panel** | Ganancia, ventas por día, productos más vendidos y por reponer |
+| **Control** | Roles de administrador y cajero, PIN de autorización y auditoría |
 
 ![Panel con gráficas de ventas](docs/panel.png)
 
@@ -51,7 +49,7 @@ Java 17 · Spring Boot · Spring Security (JWT) · Spring Data JPA · Thymeleaf 
 | Anular una venta devuelve el stock una sola vez | La venta se bloquea y queda marcada con quién la anuló y por qué |
 | Todo cambio de stock deja rastro | Ventas, anulaciones y ajustes se guardan como movimientos |
 
-Cada regla tiene su prueba en [`VentaTests`](src/test/java/com/tiagoshan/cajaclara/ventas/VentaTests.java).
+Las reglas se comprueban con las pruebas de [`src/test`](src/test/java/com/tiagoshan/cajaclara).
 
 ## PIN de autorización
 
