@@ -21,6 +21,7 @@
       <nav class="nav" aria-label="Navegación principal">
         <a th:href="@{/caja}" th:classappend="${activa == 'caja'} ? 'is-active'">Caja</a>
         <a th:href="@{/turnos}" th:classappend="${activa == 'turnos'} ? 'is-active'">Turno</a>
+        <a th:href="@{/clientes}" th:classappend="${activa == 'clientes'} ? 'is-active'">Clientes</a>
         <a th:href="@{/productos}" th:classappend="${activa == 'productos'} ? 'is-active'">Productos</a>
         <a th:href="@{/compras}" th:classappend="${activa == 'compras'} ? 'is-active'" sec:authorize="hasRole('ADMIN')">Compras</a>
         <a th:href="@{/panel}" th:classappend="${activa == 'panel'} ? 'is-active'" sec:authorize="hasRole('ADMIN')">Panel</a>

@@ -3,6 +3,8 @@ package com.tiagoshan.cajaclara.ventas;
 import com.tiagoshan.cajaclara.auditoria.Accion;
 import com.tiagoshan.cajaclara.auditoria.AuditoriaService;
 import com.tiagoshan.cajaclara.auditoria.PinService;
+import com.tiagoshan.cajaclara.clientes.Cliente;
+import com.tiagoshan.cajaclara.clientes.ClienteService;
 import com.tiagoshan.cajaclara.usuarios.Rol;
 import com.tiagoshan.cajaclara.productos.Movimiento;
 import com.tiagoshan.cajaclara.productos.MovimientoRepository;
@@ -44,10 +46,12 @@ public class VentaService {
     private final PinService pines;
     private final AuditoriaService auditoria;
     private final int descuentoSinPin;
+    private final ClienteService clientes;
 
     public VentaService(VentaRepository ventas, ProductoRepository productos, UsuarioRepository usuarios,
             MovimientoRepository movimientos, Consecutivos consecutivos, TurnoService turnos,
-            PinService pines, AuditoriaService auditoria, @Value("${app.descuento-sin-pin:5}") int descuentoSinPin) {
+            PinService pines, AuditoriaService auditoria, ClienteService clientes, @Value("${app.descuento-sin-pin:5}") int descuentoSinPin) {
+        this.clientes = clientes;
         this.pines = pines;
         this.auditoria = auditoria;
         this.descuentoSinPin = descuentoSinPin;
@@ -86,7 +90,16 @@ public class VentaService {
             venta.agregar(producto, cantidad, renglon.nombre(), renglon.precio());
         });
         venta.cerrar(peticion.descuento(), peticion.recibido(), peticion.tarjeta(), peticion.transferencia());
-        venta.facturar(consecutivos.siguienteFactura(), peticion.clienteNombre(), peticion.clienteDocumento());
+        String nombre = peticion.clienteNombre();
+        String documento = peticion.clienteDocumento();
+        if (peticion.metodoPago() == MetodoPago.FIADO) {
+            // los datos salen del cliente registrado, no de lo que mande la pantalla
+            Cliente cliente = clientes.fiar(peticion.clienteId(), venta.getTotal());
+            venta.fiarA(cliente.getId());
+            nombre = cliente.getNombre();
+            documento = cliente.getDocumento();
+        }
+        venta.facturar(consecutivos.siguienteFactura(), nombre, documento);
         ventas.save(venta);
         if (cambios != null) {
             auditoria.anotar(nombreCajero, Accion.CAMBIO_EN_CAJA, "Venta " + venta.factura() + ": " + cambios
@@ -201,12 +214,19 @@ public class VentaService {
                         usuario, "Devolución de la venta " + venta.factura()));
             });
         }
+        // en una venta fiada el método lo decide la venta, no lo que se pidió
+        metodo = devolucion.getMetodo();
         boolean sinTurno = metodo == MetodoPago.EFECTIVO && !turnos.sacarPorDevolucion(
                 venta.getCajero().getNombre(), usuario, devolucion.getMonto(), "Devolución " + venta.factura());
         auditoria.anotar(usuario, Accion.DEVOLUCION, "Venta " + venta.factura() + ": se devolvieron "
                 + AuditoriaService.pesos(devolucion.getMonto()) + " en " + metodo.name().toLowerCase()
                 + (reingresa ? "" : " (no volvió al inventario)") + ". Motivo: " + motivo.strip());
         return new Reintegro(devolucion.getMonto(), metodo, sinTurno);
+    }
+
+    @Transactional(readOnly = true)
+    public List<VentaRespuesta> deCliente(Long clienteId) {
+        return ventas.findByClienteIdOrderByFechaDesc(clienteId).stream().map(VentaRespuesta::de).toList();
     }
 
     @Transactional(readOnly = true)

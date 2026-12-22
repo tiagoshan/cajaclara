@@ -9,6 +9,8 @@ public enum Accion {
     CIERRE_DE_TURNO("Cierre de turno"),
     PRODUCTO("Producto"),
     COMPRA("Compra"),
+    CLIENTE("Cliente"),
+    ABONO("Abono"),
     PIN_CAMBIADO("PIN cambiado");
 
     private final String etiqueta;

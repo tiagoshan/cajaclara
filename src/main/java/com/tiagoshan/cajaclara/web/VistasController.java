@@ -1,5 +1,6 @@
 package com.tiagoshan.cajaclara.web;
 
+import com.tiagoshan.cajaclara.clientes.ClienteService;
 import com.tiagoshan.cajaclara.comun.ConflictoException;
 import com.tiagoshan.cajaclara.ventas.VentaRespuesta;
 import java.math.BigDecimal;
@@ -28,8 +29,11 @@ public class VistasController {
     private final ProductoRepository productos;
     private final VentaService ventas;
     private final Dinero dinero;
+    private final ClienteService clientes;
 
-    public VistasController(ProductoRepository productos, VentaService ventas, Dinero dinero) {
+    public VistasController(ProductoRepository productos, VentaService ventas, Dinero dinero,
+            ClienteService clientes) {
+        this.clientes = clientes;
         this.productos = productos;
         this.ventas = ventas;
         this.dinero = dinero;
@@ -51,6 +55,8 @@ public class VistasController {
                 .filter(p -> p.isActivo()).map(ProductoVista::de).toList());
         var inicioDelDia = LocalDate.now(VentaVista.ZONA).atStartOfDay(VentaVista.ZONA).toInstant();
         model.addAttribute("totalDia", dinero.formato(ventas.totalDesde(inicioDelDia)));
+        model.addAttribute("fiables", clientes.cuentas().stream()
+                .filter(c -> c.cliente().isActivo() && c.cliente().getCupo().signum() > 0).toList());
         return "caja";
     }
 
@@ -72,10 +78,10 @@ public class VistasController {
     @GetMapping(value = "/ventas/exportar.csv", produces = "text/csv;charset=UTF-8")
     public ResponseEntity<String> exportar(FiltroVentas filtro) {
         StringBuilder csv = new StringBuilder("\uFEFF")
-                .append(Csv.fila("Factura", "Fecha", "Cliente", "Documento", "Cajero", "Pago", "Efectivo", "Tarjeta", "Transferencia", "Subtotal", "Descuento %", "Total", "Devuelto", "Neto", "Estado"));
+                .append(Csv.fila("Factura", "Fecha", "Cliente", "Documento", "Cajero", "Pago", "Efectivo", "Tarjeta", "Transferencia", "Fiado", "Subtotal", "Descuento %", "Total", "Devuelto", "Neto", "Estado"));
         filtro.aplicar(ventas).stream().map(VentaVista::de).forEach(v -> csv.append(Csv.fila(v.factura(), v.fecha(),
                 v.clienteNombre(), v.clienteDocumento(), v.cajero(), v.metodoPago(), parte(v, MetodoPago.EFECTIVO), parte(v, MetodoPago.TARJETA),
-                parte(v, MetodoPago.TRANSFERENCIA), v.subtotal().toPlainString(), v.descuento(), v.total().toPlainString(),
+                parte(v, MetodoPago.TRANSFERENCIA), parte(v, MetodoPago.FIADO), v.subtotal().toPlainString(), v.descuento(), v.total().toPlainString(),
                 v.devuelto().toPlainString(), v.neto().toPlainString(), v.anulada() ? "Anulada" : "Válida")));
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
@@ -120,8 +126,10 @@ public class VistasController {
                 throw new ConflictoException("Escribe el motivo (máximo 200 caracteres).");
             }
             var reintegro = ventas.devolver(id, cantidades, reingresa, metodo, usuario.getName(), motivo);
-            redireccion.addFlashAttribute("mensaje", "Devolución registrada. Entrega al cliente "
-                    + dinero.formato(reintegro.monto()) + " (" + reintegro.metodo().name().toLowerCase() + ")."
+            redireccion.addFlashAttribute("mensaje", "Devolución registrada. " + (reintegro.metodo() == MetodoPago.FIADO
+                    ? "Se descontaron " + dinero.formato(reintegro.monto()) + " de la deuda del cliente."
+                    : "Entrega al cliente " + dinero.formato(reintegro.monto()) + " ("
+                            + reintegro.metodo().name().toLowerCase() + ").")
                     + (reintegro.sinTurno() ? " No hay turno abierto: la salida no quedó anotada en caja." : ""));
         } catch (ConflictoException e) {
             redireccion.addFlashAttribute("error", e.getMessage());

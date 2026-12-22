@@ -230,7 +230,12 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 /* ---- Caja: el cobro siempre a la vista ---- */
 .barra-cobro, .solo-movil { display: none; }
 .vista-caja .ticket-opciones { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; margin-top: 0.6rem; }
-.metodos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
+.metodos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; }
+#bloque-fiado { margin-top: 0.6rem; }
+#bloque-fiado[hidden], .cliente[hidden] { display: none; }
+#bloque-fiado .select { width: 100%; }
+.fiado-cupo { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--ink-muted); }
+.fiado-cupo.pasado { color: var(--danger); font-weight: 600; }
 .metodo { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.45rem 0.2rem; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); color: var(--ink-muted); font: inherit; font-size: 0.78rem; font-weight: 500; cursor: pointer; transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 120ms var(--ease-out); }
 .metodo svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .metodo:hover { border-color: var(--accent); color: var(--accent); }
@@ -532,3 +537,7 @@ label[for="pago-tarjeta"]::before, label[for="pago-transferencia"]::before, .mix
   .vista-caja .ticket #descuentos { display: grid; grid-template-columns: minmax(0, 1fr); }
   .vista-caja .ticket #descuentos .chip:not(.is-on) { background: var(--surface); }
 }
+
+/* clientes */
+.clientes a:not(.btn) { color: var(--accent); }
+.clientes > .card { margin-bottom: 1.25rem; }

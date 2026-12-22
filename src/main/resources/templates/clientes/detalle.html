@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragmentos :: cabeza(${cuenta.cliente.nombre})}"></head>
+<body class="app-shell">
+  <header th:replace="~{fragmentos :: barra('clientes')}"></header>
+
+  <main class="container clientes" style="max-width: 840px;">
+    <div class="page-head anim-rise">
+      <div>
+        <h1 th:text="${cuenta.cliente.nombre}">Cliente</h1>
+        <p th:text="(${cuenta.cliente.documento} ?: 'Sin documento') + (${cuenta.cliente.telefono} != null ? ' · ' + ${cuenta.cliente.telefono} : '')">Datos</p>
+      </div>
+      <a th:href="@{/clientes}" class="btn btn-ghost">Volver a clientes</a>
+    </div>
+
+    <div class="alert alert-ok" th:if="${mensaje}" th:text="${mensaje}"></div>
+    <div class="alert alert-err" th:if="${error}" th:text="${error}"></div>
+
+    <div class="kpi-grid anim-stagger">
+      <div class="kpi">
+        <div class="kpi-label" th:text="${cuenta.saldo.signum() < 0} ? 'Saldo a favor' : 'Debe'">Debe</div>
+        <div class="kpi-value money" style="color: var(--accent);" th:text="${@dinero.formato(cuenta.saldo.abs())}">$ 0</div>
+      </div>
+      <div class="kpi"><div class="kpi-label">Cupo</div><div class="kpi-value money" th:text="${@dinero.formato(cuenta.cliente.cupo)}">$ 0</div></div>
+      <div class="kpi"><div class="kpi-label">Disponible</div><div class="kpi-value money" th:text="${@dinero.formato(cuenta.disponible)}">$ 0</div></div>
+    </div>
+
+    <form class="card filtros anim-rise" th:if="${cuenta.saldo.signum() > 0}" method="post"
+          th:action="@{/clientes/{id}/abonos(id=${cuenta.cliente.id})}">
+      <div class="field"><label for="monto">Abono</label>
+        <input id="monto" name="monto" type="number" min="1" step="any" th:max="${cuenta.saldo}" class="input money" required></div>
+      <div class="field"><label for="metodo">Cómo paga</label>
+        <select id="metodo" name="metodo" class="select">
+          <option value="EFECTIVO">Efectivo</option>
+          <option value="TARJETA">Tarjeta</option>
+          <option value="TRANSFERENCIA">Transferencia</option>
+        </select></div>
+      <div class="filtros-acciones"><button type="submit" class="btn btn-primary">Registrar abono</button></div>
+    </form>
+
+    <section class="card table-wrap anim-rise">
+      <table>
+        <thead><tr><th>Compras fiadas</th><th>Fecha</th><th class="align-right">Total</th><th class="align-right">Devuelto</th></tr></thead>
+        <tbody>
+          <tr th:each="v : ${ventas}">
+            <td>
+              <a sec:authorize="hasRole('ADMIN')" th:href="@{/ventas/{id}(id=${v.id})}" th:text="${v.factura}">FAC</a>
+              <span sec:authorize="!hasRole('ADMIN')" th:text="${v.factura}">FAC</span>
+              <span class="badge badge-off" th:if="${v.anulada}">Anulada</span>
+            </td>
+            <td class="num" th:text="${v.fecha}">Fecha</td>
+            <td class="align-right money" th:text="${@dinero.formato(v.total)}">$ 0</td>
+            <td class="align-right money" th:text="${v.devuelto.signum() > 0} ? ${@dinero.formato(v.devuelto)} : '—'">—</td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(ventas)}">
+            <td colspan="4" style="text-align: center; color: var(--ink-muted); padding: 1.5rem;">Aún no ha llevado nada fiado.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card table-wrap anim-rise" th:unless="${#lists.isEmpty(abonos)}">
+      <table>
+        <thead><tr><th>Abonos</th><th>Recibió</th><th>Forma</th><th class="align-right">Valor</th></tr></thead>
+        <tbody>
+          <tr th:each="a : ${abonos}">
+            <td class="num" th:text="${a.fecha}">Fecha</td>
+            <td th:text="${a.usuario}">Usuario</td>
+            <td th:text="${#strings.capitalize(#strings.toLowerCase(a.metodo))}">Efectivo</td>
+            <td class="align-right money" th:text="${@dinero.formato(a.monto)}">$ 0</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <form class="card filtros" sec:authorize="hasRole('ADMIN')" method="post"
+          th:action="@{/clientes/{id}/editar(id=${cuenta.cliente.id})}">
+      <div class="field"><label for="telefono">Teléfono</label>
+        <input id="telefono" name="telefono" class="input" maxlength="30" th:value="${cuenta.cliente.telefono}"></div>
+      <div class="field"><label for="cupo">Cupo de fiado</label>
+        <input id="cupo" name="cupo" type="number" min="0" step="any" class="input money" required th:value="${cuenta.cliente.cupo}"></div>
+      <div class="filtros-acciones"><button type="submit" class="btn btn-ghost">Guardar cambios</button></div>
+    </form>
+    <form sec:authorize="hasRole('ADMIN')" method="post" th:action="@{/clientes/{id}/estado(id=${cuenta.cliente.id})}">
+      <button type="submit" class="btn btn-ghost btn-sm" th:text="${cuenta.cliente.activo} ? 'Desactivar cliente' : 'Activar cliente'">Desactivar</button>
+    </form>
+  </main>
+</body>
+</html>

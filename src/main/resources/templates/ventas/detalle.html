@@ -107,9 +107,12 @@
              th:attr="data-completa=${d.precioUnitario * d.devuelta}"></div>
         <div class="devolver-datos">
           <input name="motivo" class="input" maxlength="200" required placeholder="Motivo: cambio de opinión, defecto…" aria-label="Motivo">
-          <select name="metodo" class="select" aria-label="Cómo se devuelve el dinero">
+          <input type="hidden" name="metodo" value="FIADO" th:if="${venta.metodoPago.name() == 'FIADO'}">
+          <p class="kpi-nota" th:if="${venta.metodoPago.name() == 'FIADO'}">Se descuenta de la deuda del cliente.</p>
+          <select name="metodo" class="select" aria-label="Cómo se devuelve el dinero"
+                  th:unless="${venta.metodoPago.name() == 'FIADO'}">
             <option th:each="m : ${T(com.tiagoshan.cajaclara.ventas.MetodoPago).values()}" th:value="${m}"
-                    th:if="${m.name() != 'MIXTO'}"
+                    th:if="${m.name() != 'MIXTO' and m.name() != 'FIADO'}"
                     th:text="'Devolver en ' + ${#strings.toLowerCase(m)}" th:selected="${venta.metodoPago == m}">Efectivo</option>
           </select>
           <label class="check"><input type="checkbox" name="reingresa" value="true" checked> Vuelve al inventario</label>

@@ -39,6 +39,10 @@ public class Venta {
 
     private Long numero;
 
+    /** Solo en las ventas fiadas. */
+    @Column(name = "cliente_id")
+    private Long clienteId;
+
     @Column(name = "cliente_nombre")
     private String clienteNombre;
 
@@ -98,6 +102,10 @@ public class Venta {
     public void facturar(long consecutivo, String nombre, String documento) {
         numero = consecutivo;
         paraCliente(nombre, documento);
+    }
+
+    void fiarA(Long id) {
+        clienteId = id;
     }
 
     void paraCliente(String nombre, String documento) {
@@ -166,7 +174,7 @@ public class Venta {
             case EFECTIVO -> pagoEfectivo;
             case TARJETA -> pagoTarjeta;
             case TRANSFERENCIA -> pagoTransferencia;
-            case MIXTO -> null;
+            case MIXTO, FIADO -> null;
         };
         return parte == null ? BigDecimal.ZERO : parte;
     }
@@ -193,7 +201,10 @@ public class Venta {
         if (cantidades.isEmpty()) {
             throw new ConflictoException("Elige al menos un artículo para devolver");
         }
-        if (metodo == MetodoPago.MIXTO) {
+        // una venta fiada no entrega plata: lo devuelto se descuenta de la deuda
+        if (metodoPago == MetodoPago.FIADO) {
+            metodo = MetodoPago.FIADO;
+        } else if (metodo == MetodoPago.MIXTO || metodo == MetodoPago.FIADO) {
             throw new ConflictoException("Elige un solo método para devolver el dinero");
         }
         List<String> resumen = new ArrayList<>();

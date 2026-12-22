@@ -104,6 +104,8 @@ function limpiarTicket() {
   elegirDescuento(0);
   recibido.value = '';
   pagoTarjeta.value = pagoTransferencia.value = '';
+  const fiado = document.getElementById('cliente-fiado');
+  if (fiado) fiado.value = '';
   mostrarEstado('');
   pintarTicket();
 }
@@ -171,12 +173,25 @@ function pintarTicket(idNuevo) {
   document.getElementById('ticket-subtotal').textContent = formato.format(total);
   document.getElementById('ticket-rebaja').textContent = (rebaja ? '− ' : '') + formato.format(rebaja);
   pintarCambio();
+  pintarCupo();
   const marcador = document.getElementById('ticket-total');
   marcador.textContent = formato.format(totalConDescuento());
   marcador.classList.remove('salta');
   void marcador.offsetWidth; // reinicia la animación
   marcador.classList.add('salta');
 }
+
+// Cuánto debe el cliente elegido y si el ticket le cabe en el cupo.
+function pintarCupo() {
+  const opcion = document.getElementById('cliente-fiado')?.selectedOptions[0];
+  const aviso = document.getElementById('fiado-cupo');
+  if (!aviso) return;
+  const datos = opcion?.dataset || {};
+  aviso.textContent = opcion?.value
+    ? 'Debe ' + formato.format(Number(datos.debe)) + ' · disponible ' + formato.format(Number(datos.disponible)) : '';
+  aviso.classList.toggle('pasado', Boolean(opcion?.value) && totalConDescuento() > Number(datos.disponible));
+}
+document.getElementById('cliente-fiado')?.addEventListener('change', pintarCupo);
 
 const recibido = document.getElementById('recibido');
 const pagoTarjeta = document.getElementById('pago-tarjeta');
@@ -258,6 +273,11 @@ document.getElementById('metodo-pago').addEventListener('change', e => {
     boton.setAttribute('aria-pressed', String(boton.dataset.metodo === e.target.value)));
   document.getElementById('bloque-efectivo').hidden = !['EFECTIVO', 'MIXTO'].includes(e.target.value);
   document.getElementById('bloque-mixto').hidden = !esMixto();
+  const fiado = e.target.value === 'FIADO';
+  document.getElementById('bloque-fiado').hidden = !fiado;
+  // en un fiado, los datos salen del cliente registrado
+  document.querySelector('.cliente').hidden = fiado;
+  pintarCupo();
   pintarCambio();
 });
 pagoTarjeta.addEventListener('input', pintarCambio);
@@ -276,6 +296,7 @@ function datosDelTicket() {
     descuento: descuento,
     clienteNombre: document.getElementById('cliente-nombre').value,
     clienteDocumento: document.getElementById('cliente-documento').value,
+    clienteId: Number(document.getElementById('cliente-fiado')?.value) || null,
     recibido: recibido.value === '' ? null : Number(recibido.value),
     tarjeta: esMixto() ? Number(pagoTarjeta.value) : null,
     transferencia: esMixto() ? Number(pagoTransferencia.value) : null,

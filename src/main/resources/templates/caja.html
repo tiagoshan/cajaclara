@@ -90,6 +90,9 @@
               <button type="button" class="metodo" data-metodo="MIXTO" aria-pressed="false">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4"/></svg><span>Mixto</span>
               </button>
+              <button type="button" class="metodo" data-metodo="FIADO" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6M9 11h4"/></svg><span>Fiado</span>
+              </button>
           </div>
           <!-- guarda el valor elegido; lo leen la caja y las ventas en espera -->
           <select id="metodo-pago" hidden>
@@ -97,6 +100,7 @@
             <option value="TARJETA">Tarjeta</option>
             <option value="TRANSFERENCIA">Transferencia</option>
             <option value="MIXTO">Mixto (dividir)</option>
+            <option value="FIADO">Fiado</option>
           </select>
         </div>
 
@@ -135,6 +139,17 @@
             <input id="pago-transferencia" type="number" min="0" step="100" inputmode="numeric" class="input money" placeholder="0">
           </div>
           <div class="resumen resumen-cambio"><span>En efectivo</span><span id="mixto-efectivo" class="money">$ 0</span></div>
+        </div>
+
+        <div id="bloque-fiado" class="field" hidden>
+          <label for="cliente-fiado">¿A quién se le fía?</label>
+          <select id="cliente-fiado" class="select" th:unless="${#lists.isEmpty(fiables)}">
+            <option value="">Elige un cliente</option>
+            <option th:each="c : ${fiables}" th:value="${c.cliente.id}" th:text="${c.cliente.nombre}"
+                    th:attr="data-debe=${c.saldo}, data-disponible=${c.disponible}">Cliente</option>
+          </select>
+          <p id="fiado-cupo" class="fiado-cupo" th:unless="${#lists.isEmpty(fiables)}" aria-live="polite"></p>
+          <p class="fiado-cupo" th:if="${#lists.isEmpty(fiables)}">Aún no hay clientes con cupo. <a th:href="@{/clientes}">Ver clientes</a></p>
         </div>
 
         <div id="bloque-efectivo" class="field">

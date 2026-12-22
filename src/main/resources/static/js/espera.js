@@ -29,6 +29,7 @@ function fotoDelTicket() {
     tarjeta: porId('pago-tarjeta').value,
     transferencia: porId('pago-transferencia').value,
     cliente: porId('cliente-nombre').value,
+    fiadoA: porId('cliente-fiado')?.value || '',
     documento: porId('cliente-documento').value
   };
 }
@@ -87,6 +88,7 @@ function retomar(id) {
   porId('pago-transferencia').value = venta.transferencia || '';
   ponerMetodo(venta.metodo);
   ponerCliente(venta.cliente, venta.documento);
+  if (porId('cliente-fiado')) porId('cliente-fiado').value = venta.fiadoA || '';
   pintarTicket();
   guardarEspera(resto);
   sacarDelReloj(porId('ticket-lineas'));

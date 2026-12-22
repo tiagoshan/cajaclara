@@ -72,6 +72,13 @@ public class TurnoService {
         return turno.isPresent();
     }
 
+    /** Anota el efectivo de un abono en el turno abierto de quien lo recibe. Devuelve falso si no tiene. */
+    public boolean entrarPorAbono(String quien, BigDecimal monto, String motivo) {
+        var turno = turnos.findByCajeroNombreAndCerradoEnIsNull(quien);
+        turno.ifPresent(t -> t.mover(monto, motivo));
+        return turno.isPresent();
+    }
+
     public void cerrar(Long id, String usuario, boolean admin, BigDecimal contado, String nota) {
         Turno turno = abiertoDe(id, usuario, admin);
         String limpia = nota == null || nota.isBlank() ? null : nota.strip();

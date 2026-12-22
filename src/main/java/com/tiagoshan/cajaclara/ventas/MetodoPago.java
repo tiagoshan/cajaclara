@@ -5,5 +5,7 @@ public enum MetodoPago {
     TARJETA,
     TRANSFERENCIA,
     /** La venta se pagó repartida entre varios de los anteriores. */
-    MIXTO
+    MIXTO,
+    /** El cliente se la lleva y la paga después con abonos. */
+    FIADO
 }

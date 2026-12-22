@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragmentos :: cabeza('Clientes')}"></head>
+<body class="app-shell">
+  <header th:replace="~{fragmentos :: barra('clientes')}"></header>
+
+  <main class="container clientes" style="max-width: 960px;">
+    <div class="page-head anim-rise">
+      <div>
+        <h1>Clientes</h1>
+        <p>Por cobrar: <strong class="money" th:text="${@dinero.formato(porCobrar)}">$ 0</strong></p>
+      </div>
+    </div>
+
+    <div class="alert alert-ok" th:if="${mensaje}" th:text="${mensaje}"></div>
+    <div class="alert alert-err" th:if="${error}" th:text="${error}"></div>
+
+    <form class="card filtros anim-rise" th:action="@{/clientes}" method="post" sec:authorize="hasRole('ADMIN')">
+      <div class="field"><label for="nombre">Nombre</label>
+        <input id="nombre" name="nombre" class="input" maxlength="120" required></div>
+      <div class="field"><label for="documento">Cédula o NIT (opcional)</label>
+        <input id="documento" name="documento" class="input" maxlength="30"></div>
+      <div class="field"><label for="telefono">Teléfono (opcional)</label>
+        <input id="telefono" name="telefono" class="input" maxlength="30"></div>
+      <div class="field"><label for="cupo">Cupo de fiado</label>
+        <input id="cupo" name="cupo" type="number" min="0" step="1000" class="input money" value="0" required></div>
+      <div class="filtros-acciones"><button type="submit" class="btn btn-primary">Agregar</button></div>
+    </form>
+
+    <section class="card table-wrap anim-rise">
+      <table>
+        <thead><tr><th>Cliente</th><th>Teléfono</th><th class="align-right">Debe</th><th class="align-right">Cupo</th><th class="align-right">Disponible</th></tr></thead>
+        <tbody>
+          <tr th:each="c : ${cuentas}">
+            <td>
+              <a th:href="@{/clientes/{id}(id=${c.cliente.id})}" th:text="${c.cliente.nombre}" style="font-weight: 600;">Nombre</a>
+              <span class="badge badge-off" th:unless="${c.cliente.activo}">Inactivo</span>
+            </td>
+            <td class="num" th:text="${c.cliente.telefono} ?: '—'">Teléfono</td>
+            <td class="align-right money" th:text="${@dinero.formato(c.saldo)}">$ 0</td>
+            <td class="align-right money" th:text="${@dinero.formato(c.cliente.cupo)}">$ 0</td>
+            <td class="align-right money" th:text="${@dinero.formato(c.disponible)}">$ 0</td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(cuentas)}">
+            <td colspan="5" style="text-align: center; color: var(--ink-muted); padding: 2rem;">Aún no hay clientes.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
