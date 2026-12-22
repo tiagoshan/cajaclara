@@ -154,6 +154,7 @@ async function confirmarVenta() {
       return;
     }
     // se recarga para ver el stock y las ventas del día actualizados
+    sessionStorage.setItem('ultimoRecibo', cuerpo.id);
     sessionStorage.setItem('ultimaVenta', 'Venta #' + cuerpo.id + ' registrada: ' + formato.format(cuerpo.total)
       + (cuerpo.cambio ? '. Entregar cambio: ' + formato.format(cuerpo.cambio) : ''));
     location.reload();
@@ -212,7 +213,12 @@ const ultima = sessionStorage.getItem('ultimaVenta');
 if (ultima) {
   sessionStorage.removeItem('ultimaVenta');
   mostrarEstado(ultima, true);
+  const enlace = crear('a', 'Imprimir recibo', 'btn btn-ghost btn-sm');
+  enlace.href = '/recibos/' + Number(sessionStorage.getItem('ultimoRecibo'));
+  enlace.target = '_blank';
+  document.querySelector('#estado-cobro .alert').append(document.createElement('br'), enlace);
   sellarTicket();
+  document.body.classList.add('ticket-abierto');
 }
 
 // En pantallas angostas el ticket se abre como panel desde abajo.

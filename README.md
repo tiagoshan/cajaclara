@@ -8,7 +8,7 @@ Sistema de inventario y caja para una tienda pequeña. El administrador gestiona
 
 | Sección | Opciones |
 |---|---|
-| **Caja** | Filtro por categoría, cantidades editables, descuento y cálculo del cambio |
+| **Caja** | Filtro por categoría, cantidades editables, descuento, cálculo del cambio y recibo para impresora térmica |
 | **Ventas** | Filtros por fecha, método y estado; anulación con devolución del stock; exportación a CSV |
 | **Productos** | Búsqueda, filtros, orden por columna, ajuste de stock e historial de movimientos |
 | **Panel** | Ventas por día, productos más vendidos, métodos de pago y productos por reponer |
@@ -35,6 +35,14 @@ Java 17 · Spring Boot · Spring Security (JWT) · Spring Data JPA · Thymeleaf 
 | Todo cambio de stock deja rastro | Ventas, anulaciones y ajustes se guardan como movimientos |
 
 Cada regla tiene su prueba en [`VentaTests`](src/test/java/com/tiagoshan/cajaclara/ventas/VentaTests.java).
+
+## Recibo e impresión POS
+
+Al cobrar, o desde el detalle de una venta, se abre un recibo en formato de 80 mm o 58 mm (`/recibos/{id}`). Se imprime desde el navegador con cualquier impresora térmica instalada en el sistema operativo: en el diálogo de impresión se elige la impresora, sin márgenes ni encabezados. El cajero solo puede abrir los recibos de sus ventas.
+
+Los datos del negocio se configuran con `NEGOCIO_NOMBRE`, `NEGOCIO_NIT`, `NEGOCIO_DIRECCION` y `NEGOCIO_TELEFONO`.
+
+> El recibo **no es una factura electrónica**: no tiene numeración autorizada ni se envía a la DIAN.
 
 ## Cómo ejecutarlo
 
@@ -81,4 +89,7 @@ Las pruebas levantan su propio PostgreSQL con Testcontainers, así que Docker de
 
 ## Pendiente
 
+- Impresión directa con comandos ESC/POS y apertura del cajón monedero
+- Datos del cliente y numeración propia de facturas
+- Facturación electrónica a través de un proveedor autorizado por la DIAN
 - Despliegue

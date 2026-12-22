@@ -11,7 +11,7 @@
         <p th:text="'Emitido el ' + ${venta.fecha}">Fecha</p>
       </div>
       <div style="display: flex; gap: 0.6rem;">
-        <button type="button" class="btn btn-ghost" onclick="window.print()">Imprimir</button>
+        <a th:href="@{/recibos/{id}(id=${venta.id})}" class="btn btn-ghost">Imprimir recibo</a>
         <a th:href="@{/ventas}" class="btn btn-primary">Volver a ventas</a>
       </div>
     </div>

@@ -277,3 +277,25 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 @media (max-width: 920px) {
   .vista-caja .ticket #btn-cobrar { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 0.6rem var(--surface); }
 }
+
+/* ---- Recibo térmico ---- */
+.vista-recibo { display: flex; flex-direction: column; align-items: center; gap: 1.25rem; padding: 1.5rem 1rem 3rem; }
+.recibo-acciones { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1.25rem; }
+.papel { width: 80mm; max-width: 100%; box-sizing: border-box; padding: 5mm 4mm; background: #fff; color: #000;
+  font-family: "Courier New", ui-monospace, monospace; font-size: 12px; line-height: 1.4; box-shadow: var(--shadow-md);
+  animation: imprimirPapel 700ms var(--ease-out) both; transition: width 250ms var(--ease-out); }
+.papel-58 .papel { width: 58mm; padding-inline: 2.5mm; font-size: 10.5px; }
+.papel hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
+.papel-centro { text-align: center; }
+.papel-negocio { display: block; font-size: 1.3em; }
+.papel-fila { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
+.papel-fila span:last-child { margin-left: auto; }
+.papel-total { font-size: 1.35em; font-weight: 700; margin-block: 4px; }
+.papel-anulada { text-align: center; font-weight: 700; border: 2px solid #000; margin-top: 6px; }
+@keyframes imprimirPapel { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@media print {
+  .vista-recibo { display: block; padding: 0; min-height: 0; background: #fff; }
+  .vista-recibo::before, .vista-recibo::after, .recibo-acciones { display: none !important; }
+  .papel { box-shadow: none; animation: none; margin: 0; font-size: 11px; }
+  .papel-58 .papel { box-shadow: none; animation: none; font-size: 10px; }
+}

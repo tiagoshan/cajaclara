@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeza('Recibo #' + ${venta.id})}"></head>
+<body class="vista-recibo">
+  <nav class="recibo-acciones" aria-label="Opciones de impresión">
+    <div class="chips">
+      <button type="button" class="chip is-on" data-ancho="80" aria-pressed="true">80 mm</button>
+      <button type="button" class="chip" data-ancho="58" aria-pressed="false">58 mm</button>
+    </div>
+    <div class="chips">
+      <button type="button" class="btn btn-primary" id="imprimir">Imprimir</button>
+      <a class="btn btn-ghost" th:href="@{/caja}">Volver a la caja</a>
+    </div>
+  </nav>
+
+  <article class="papel">
+    <header class="papel-centro">
+      <strong class="papel-negocio" th:text="${negocio.nombre}">Negocio</strong>
+      <div th:text="'NIT ' + ${negocio.nit}">NIT</div>
+      <div th:text="${negocio.direccion}">Dirección</div>
+      <div th:text="'Tel. ' + ${negocio.telefono}">Teléfono</div>
+    </header>
+    <hr>
+    <div class="papel-fila"><span th:text="'Comprobante #' + ${venta.id}">Comprobante</span><span th:text="${venta.fecha}">Fecha</span></div>
+    <div th:text="'Atendió: ' + ${venta.cajero}">Cajero</div>
+    <div th:if="${venta.anulada}" class="papel-anulada">VENTA ANULADA</div>
+    <hr>
+    <div th:each="d : ${venta.detalles}" class="papel-item">
+      <div th:text="${d.productoNombre}">Producto</div>
+      <div class="papel-fila">
+        <span th:text="${d.cantidad} + ' x ' + ${@dinero.formato(d.precioUnitario)}">1 x $ 0</span>
+        <span th:text="${@dinero.formato(d.subtotal)}">$ 0</span>
+      </div>
+    </div>
+    <hr>
+    <div class="papel-fila"><span>Subtotal</span><span th:text="${@dinero.formato(venta.subtotal)}">$ 0</span></div>
+    <div class="papel-fila" th:if="${venta.descuento > 0}">
+      <span th:text="'Descuento ' + ${venta.descuento} + ' %'">Descuento</span>
+      <span th:text="'-' + ${@dinero.formato(venta.subtotal.subtract(venta.total))}">$ 0</span>
+    </div>
+    <div class="papel-fila papel-total"><span>TOTAL</span><span th:text="${@dinero.formato(venta.total)}">$ 0</span></div>
+    <div class="papel-fila"><span>Pago</span><span th:text="${venta.metodoPago}">EFECTIVO</span></div>
+    <th:block th:if="${venta.recibido != null}">
+      <div class="papel-fila"><span>Recibido</span><span th:text="${@dinero.formato(venta.recibido)}">$ 0</span></div>
+      <div class="papel-fila"><span>Cambio</span><span th:text="${@dinero.formato(venta.cambio)}">$ 0</span></div>
+    </th:block>
+    <hr>
+    <footer class="papel-centro">
+      <div>Gracias por su compra</div>
+      <small>Este comprobante no es una factura electrónica.</small>
+    </footer>
+  </article>
+  <script th:src="@{/js/recibo.js}"></script>
+</body>
+</html>
