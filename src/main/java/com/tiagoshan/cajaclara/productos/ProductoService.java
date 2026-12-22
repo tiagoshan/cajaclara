@@ -67,6 +67,7 @@ public class ProductoService {
         }
         Producto producto = new Producto(datos.codigo(), datos.nombre(), datos.precio(), datos.stock());
         producto.categorizar(datos.categoria());
+        producto.costear(datos.costo());
         productos.save(producto);
         anotar(producto, TipoMovimiento.INICIAL, producto.getStock(), "Producto creado");
         return ProductoRespuesta.de(producto);
@@ -82,6 +83,10 @@ public class ProductoService {
         if (datos.categoria() != null) {
             producto.categorizar(datos.categoria());
         }
+        // como la categoría: si no se envía, se conserva
+        if (datos.costo() != null) {
+            producto.costear(datos.costo());
+        }
         if (Boolean.TRUE.equals(datos.activo())) {
             producto.activar();
         } else if (Boolean.FALSE.equals(datos.activo())) {
@@ -91,6 +96,10 @@ public class ProductoService {
             anotar(producto, TipoMovimiento.AJUSTE, producto.getStock() - antes, "Edición del producto");
         }
         return ProductoRespuesta.de(producto);
+    }
+
+    public void quitarCosto(Long id) {
+        buscar(id).costear(null);
     }
 
     /** No se borra: se desactiva para conservar el historial de ventas. */

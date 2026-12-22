@@ -332,3 +332,19 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .aviso-impresion { display: block; margin-top: 0.4rem; font-size: 0.85rem; }
 #estado-pos { text-align: center; }
 @media (max-width: 640px) { .comercio { grid-template-columns: 1fr; } }
+
+/* ---- Costo y ganancia ---- */
+.ganancia { margin-bottom: 1.25rem; }
+.ganancia-cifra { font-size: 1.5rem; color: var(--accent); }
+.reparto { display: flex; gap: 2px; height: 14px; border-radius: 999px; background: var(--surface-subtle); overflow: hidden; }
+.reparto i { display: block; width: 0; height: 100%; transition: width 500ms var(--ease-out); }
+.reparto-costo { background: var(--line-strong); }
+.reparto-ganancia { background: var(--accent); }
+.leyenda { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; margin-top: 0.5rem; font-size: 0.82rem; color: var(--ink-muted); }
+.leyenda span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 0.4rem; border-radius: 50%; }
+.de-costo::before { background: var(--line-strong); }
+.de-ganancia::before { background: var(--accent); }
+.margen { margin-bottom: 1rem; }
+.margen p { margin: 0 0 0.45rem; font-size: 0.9rem; font-weight: 600; }
+.margen.pierde p, .en-perdida { color: var(--danger); }
+.margen.pierde .reparto-costo { background: var(--danger); }

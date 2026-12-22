@@ -9,7 +9,8 @@ import java.util.List;
 
 public record VentaVista(Long id, String fecha, String cajero, MetodoPago metodoPago, BigDecimal subtotal, int descuento,
         BigDecimal total, BigDecimal recibido, BigDecimal cambio, boolean anulada, String motivoAnulacion,
-        String anuladaPor, int unidades, List<Detalle> detalles, String factura, String clienteNombre, String clienteDocumento) {
+        String anuladaPor, int unidades, List<Detalle> detalles, String factura, String clienteNombre, String clienteDocumento,
+        Ganancia ganancia) {
 
     static final ZoneId ZONA = ZoneId.of("America/Bogota");
     private static final DateTimeFormatter FORMATO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZONA);
@@ -23,6 +24,7 @@ public record VentaVista(Long id, String fecha, String cajero, MetodoPago metodo
                 v.lineas().stream().mapToInt(VentaRespuesta.Linea::cantidad).sum(),
                 v.lineas().stream()
                         .map(l -> new Detalle(l.producto(), l.cantidad(), l.precioUnitario(), l.subtotal()))
-                        .toList(), v.factura(), v.clienteNombre(), v.clienteDocumento());
+                        .toList(), v.factura(), v.clienteNombre(), v.clienteDocumento(),
+                Ganancia.de(List.of(v)));
     }
 }

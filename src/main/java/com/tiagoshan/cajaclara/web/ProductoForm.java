@@ -20,6 +20,8 @@ public class ProductoForm {
     private String nombre;
     @NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2)
     private BigDecimal precio;
+    @DecimalMin("0.00") @Digits(integer = 10, fraction = 2)
+    private BigDecimal costo;
     @NotNull @Min(0)
     private Integer stock;
     private boolean activo = true;
@@ -33,13 +35,14 @@ public class ProductoForm {
         form.nombre = p.nombre();
         form.precio = p.precio();
         form.stock = p.stock();
+        form.costo = p.costo();
         form.activo = p.activo();
         form.categoria = p.categoria();
         return form;
     }
 
     ProductoPeticion aPeticion() {
-        return new ProductoPeticion(sku.trim(), nombre.trim(), precio, stock, activo, categoria);
+        return new ProductoPeticion(sku.trim(), nombre.trim(), precio, stock, activo, categoria, costo);
     }
 
     public Long getId() { return id; }
@@ -50,6 +53,8 @@ public class ProductoForm {
     public void setNombre(String nombre) { this.nombre = nombre; }
     public BigDecimal getPrecio() { return precio; }
     public void setPrecio(BigDecimal precio) { this.precio = precio; }
+    public BigDecimal getCosto() { return costo; }
+    public void setCosto(BigDecimal costo) { this.costo = costo; }
     public Integer getStock() { return stock; }
     public void setStock(Integer stock) { this.stock = stock; }
     public String getCategoria() { return categoria; }

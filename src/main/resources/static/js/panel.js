@@ -108,10 +108,29 @@ async function cargar(dias) {
   const cambio = antes ? Math.round((total - antes) / antes * 100) : null;
   porId('k-cambio').textContent = cambio === null ? 'Sin ventas en el periodo anterior'
     : (cambio >= 0 ? '▲ ' : '▼ ') + Math.abs(cambio) + ' % frente al periodo anterior';
+  pintarGanancia(datos.ganancia);
   pintarDias();
   pintarBarras('top', datos.productos, p => p.cantidad, p => p.cantidad + ' u · ' + pesos.format(p.total));
   pintarBarras('metodos', datos.metodos, p => Number(p.total),
     p => pesos.format(p.total) + ' · ' + Math.round(p.total / total * 100) + ' %');
+}
+
+// Reparte lo vendido entre lo que costó y lo que quedó de ganancia.
+function pintarGanancia(g) {
+  const vendido = Number(g.vendido);
+  const costo = Number(g.costo);
+  const ganancia = vendido - costo;
+  const parte = vendido ? Math.min(costo / vendido, 1) * 100 : 0;
+  if (g.conocida) contar('k-ganancia', ganancia, v => pesos.format(v));
+  else porId('k-ganancia').textContent = 'Sin datos';
+  porId('g-costo').style.width = parte + '%';
+  porId('g-ganancia').style.width = (vendido ? 100 - parte : 0) + '%';
+  porId('g-costo-texto').textContent = 'Costo ' + pesos.format(costo);
+  porId('g-ganancia-texto').textContent = 'Ganancia ' + pesos.format(ganancia)
+    + (vendido ? ' · ' + Math.round(ganancia / vendido * 100) + ' %' : '');
+  porId('g-nota').textContent = g.unidadesSinCosto
+    ? 'No incluye ' + g.unidadesSinCosto + ' unidades vendidas sin precio de compra registrado.'
+    : '';
 }
 
 function elegir(grupo, boton) {

@@ -63,6 +63,20 @@ class VistasTests {
     }
 
     @Test
+    @WithMockUser(roles = "CAJERO")
+    void elCajeroNoVeElCosto() throws Exception {
+        Producto producto = productos.findAll().get(0);
+        producto.costear(new BigDecimal("777.77"));
+        productos.save(producto);
+        for (String ruta : new String[] {"/caja", "/productos", "/api/productos", "/api/productos/" + producto.getId()}) {
+            mvc.perform(get(ruta)).andExpect(status().isOk())
+                    .andExpect(content().string(org.hamcrest.Matchers.not(containsString("777,77"))))
+                    .andExpect(content().string(org.hamcrest.Matchers.not(containsString("777.77"))))
+                    .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Margen"))));
+        }
+    }
+
+    @Test
     void sinSesionVaAlLogin() throws Exception {
         mvc.perform(get("/caja")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/login")).andExpect(status().isOk()).andExpect(content().string(containsString("Bienvenido")));

@@ -1,6 +1,7 @@
 package com.tiagoshan.cajaclara.productos;
 
 import com.tiagoshan.cajaclara.comun.Pagina;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
 import org.springdoc.core.annotations.ParameterObject;
@@ -31,13 +32,16 @@ public class ProductoController {
 
     @GetMapping
     public Pagina<ProductoRespuesta> listar(@RequestParam(defaultValue = "") String q,
-            @ParameterObject @PageableDefault(size = 20, sort = "nombre") Pageable pageable) {
-        return servicio.listar(q, pageable);
+            @ParameterObject @PageableDefault(size = 20, sort = "nombre") Pageable pageable,
+            HttpServletRequest sesion) {
+        Pagina<ProductoRespuesta> pagina = servicio.listar(q, pageable);
+        return sesion.isUserInRole("ADMIN") ? pagina : pagina.cambiar(ProductoRespuesta::sinCosto);
     }
 
     @GetMapping("/{id}")
-    public ProductoRespuesta obtener(@PathVariable Long id) {
-        return servicio.obtener(id);
+    public ProductoRespuesta obtener(@PathVariable Long id, HttpServletRequest sesion) {
+        ProductoRespuesta producto = servicio.obtener(id);
+        return sesion.isUserInRole("ADMIN") ? producto : producto.sinCosto();
     }
 
     @PostMapping

@@ -10,9 +10,9 @@ Sistema de inventario y caja para una tienda pequeña. El administrador gestiona
 |---|---|
 | **Caja** | Filtro por categoría, cantidades editables, descuento, cálculo del cambio y recibo para impresora térmica, datos del cliente y lector de códigos |
 | **Ventas** | Filtros por fecha, método y estado; anulación con devolución del stock; exportación a CSV |
-| **Productos** | Búsqueda, filtros, orden por columna, ajuste de stock e historial de movimientos |
+| **Productos** | Precio de compra y margen, búsqueda, filtros, orden por columna, ajuste de stock e historial de movimientos |
 | **Configuración** | Datos del comercio, elección de la impresora, prueba de impresión y cajón |
-| **Panel** | Ventas por día, productos más vendidos, métodos de pago y productos por reponer |
+| **Panel** | Ganancia del periodo, ventas por día, productos más vendidos, métodos de pago y productos por reponer |
 
 ![Panel con gráficas de ventas](docs/panel.png)
 
@@ -31,7 +31,9 @@ Java 17 · Spring Boot · Spring Security (JWT) · Spring Data JPA · Thymeleaf 
 | No se vende más de lo que hay | La venta se rechaza con `409 Conflict` |
 | Una venta es todo o nada | Toda la venta ocurre en una transacción |
 | Dos cajeros no venden la misma última unidad | Se bloquean las filas de los productos (`SELECT ... FOR UPDATE`), siempre en el mismo orden |
-| Cambiar un precio no altera ventas pasadas | Cada línea guarda el precio del momento |
+| Cambiar un precio no altera ventas pasadas | Cada línea guarda el precio y el costo del momento |
+| El precio de compra es solo del administrador | El cajero no lo recibe en pantalla ni por la API |
+| No se inventa ganancia | El costo es opcional; lo vendido sin costo no cuenta y el panel avisa cuántas unidades son |
 | La numeración de facturas no tiene huecos | El consecutivo (`FAC-000001`) se toma dentro de la misma transacción de la venta |
 | Anular una venta devuelve el stock una sola vez | La venta se bloquea y queda marcada con quién la anuló y por qué |
 | Todo cambio de stock deja rastro | Ventas, anulaciones y ajustes se guardan como movimientos |

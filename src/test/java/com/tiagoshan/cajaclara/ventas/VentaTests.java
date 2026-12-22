@@ -217,4 +217,23 @@ class VentaTests {
     private static long numero(VentaRespuesta venta) {
         return Long.parseLong(venta.factura().substring(4));
     }
+
+    @Test
+    void laVentaGuardaElCostoDelMomentoSinMostrarloEnElCobro() throws Exception {
+        Producto p = producto("COSTO-1", 5);
+        p.costear(new BigDecimal("600.00"));
+        p = productos.save(p);
+
+        VentaRespuesta venta = servicio.registrar(CAJERO, new VentaPeticion(List.of(linea(p, 2)), MetodoPago.TARJETA,
+                10, null, null, null));
+        Producto despues = productos.findById(p.getId()).orElseThrow();
+        despues.costear(new BigDecimal("900.00"));
+        productos.save(despues);
+
+        VentaRespuesta.Linea guardada = servicio.obtener(venta.id()).lineas().get(0);
+        assertThat(guardada.costoUnitario()).isEqualByComparingTo("600.00");
+        // 2 x 1000 con 10 % de descuento
+        assertThat(guardada.neto(venta.descuento())).isEqualByComparingTo("1800.00");
+        assertThat(new tools.jackson.databind.ObjectMapper().writeValueAsString(venta)).doesNotContain("costo");
+    }
 }

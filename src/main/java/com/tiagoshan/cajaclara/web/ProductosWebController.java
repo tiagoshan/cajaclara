@@ -119,6 +119,9 @@ public class ProductosWebController {
                 }
             } else {
                 servicio.editar(form.getId(), form.aPeticion());
+                if (form.getCosto() == null) {
+                    servicio.quitarCosto(form.getId()); // en el formulario, vaciar el campo lo borra
+                }
             }
         } catch (ConflictoException e) {
             model.addAttribute("error", e.getMessage());

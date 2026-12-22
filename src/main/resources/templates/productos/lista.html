@@ -46,6 +46,7 @@
             <th><button type="button" class="ordenar" data-orden="nombre">Producto</button></th>
             <th><button type="button" class="ordenar" data-orden="categoria">Categoría</button></th>
             <th class="align-right"><button type="button" class="ordenar" data-orden="precio">Precio</button></th>
+            <th class="align-right" sec:authorize="hasRole('ADMIN')">Margen</th>
             <th class="align-right"><button type="button" class="ordenar" data-orden="stock">Stock</button></th>
             <th>Estado</th>
             <th class="align-right">Acciones</th>
@@ -58,6 +59,11 @@
             <td style="font-weight: 600;" th:text="${p.nombre}">Nombre</td>
             <td th:text="${p.categoria}">General</td>
             <td class="align-right money" th:text="${@dinero.formato(p.precio)}">0.00</td>
+            <td class="align-right num" sec:authorize="hasRole('ADMIN')">
+              <span th:if="${p.costo != null}" th:text="${p.margen} + ' %'" th:classappend="${p.margen < 0} ? 'en-perdida'"
+                    th:title="'Compra: ' + ${@dinero.formato(p.costo)}">0 %</span>
+              <a th:if="${p.costo == null}" class="enlace" th:href="@{/productos/{id}/editar(id=${p.id})}">Poner costo</a>
+            </td>
             <td class="align-right num">
               <span th:text="${p.stock}">0</span>
               <span class="nivel" aria-hidden="true"><i th:style="'width:' + ${p.stock >= 30 ? 100 : p.stock * 100 / 30} + '%'"
@@ -75,7 +81,7 @@
             <td sec:authorize="!hasRole('ADMIN')"></td>
           </tr>
           <tr id="sin-filas" th:hidden="${!#lists.isEmpty(productos)}">
-            <td colspan="7" style="text-align: center; color: var(--ink-muted); padding: 2rem;">
+            <td colspan="8" style="text-align: center; color: var(--ink-muted); padding: 2rem;">
               No hay productos que mostrar.
             </td>
           </tr>

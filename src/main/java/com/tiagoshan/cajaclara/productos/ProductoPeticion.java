@@ -15,10 +15,11 @@ public record ProductoPeticion(
         @NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2) BigDecimal precio,
         @NotNull @Min(0) Integer stock,
         Boolean activo,
-        @Size(max = 40) String categoria) {
+        @Size(max = 40) String categoria,
+        @DecimalMin("0.00") @Digits(integer = 10, fraction = 2) BigDecimal costo) {
 
     /** Sin categoría indicada: queda en "General" al crear y no cambia al editar. */
     public ProductoPeticion(String codigo, String nombre, BigDecimal precio, Integer stock, Boolean activo) {
-        this(codigo, nombre, precio, stock, activo, null);
+        this(codigo, nombre, precio, stock, activo, null, null);
     }
 }

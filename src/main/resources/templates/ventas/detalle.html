@@ -35,6 +35,10 @@
         <div class="kpi-label">Método de pago</div>
         <div class="kpi-value" style="font-size: 1.15rem;" th:text="${venta.metodoPago}">EFECTIVO</div>
       </div>
+      <div class="kpi" th:if="${venta.ganancia.conocida}">
+        <div class="kpi-label" th:text="${venta.ganancia.unidadesSinCosto > 0 ? 'Ganancia (parcial)' : 'Ganancia'}">Ganancia</div>
+        <div class="kpi-value money" th:text="${@dinero.formato(venta.ganancia.valor)}">0</div>
+      </div>
       <div class="kpi">
         <div class="kpi-label">Total cobrado</div>
         <div class="kpi-value money" style="color: var(--accent);" th:text="${@dinero.formato(venta.total)}">0.00</div>

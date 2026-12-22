@@ -27,7 +27,7 @@ class VentasDeEjemplo {
         this.jdbc = jdbc;
     }
 
-    record Item(long id, BigDecimal precio) {
+    record Item(long id, BigDecimal precio, BigDecimal costo) {
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -36,8 +36,8 @@ class VentasDeEjemplo {
         Instant ayer = Instant.now().minus(Duration.ofDays(1));
         Integer antiguas = jdbc.queryForObject("select count(*) from ventas where fecha < ?", Integer.class,
                 Timestamp.from(ayer));
-        List<Item> items = jdbc.query("select id, precio from productos where activo",
-                (rs, n) -> new Item(rs.getLong(1), rs.getBigDecimal(2)));
+        List<Item> items = jdbc.query("select id, precio, costo from productos where activo",
+                (rs, n) -> new Item(rs.getLong(1), rs.getBigDecimal(2), rs.getBigDecimal(3)));
         List<Long> cajeros = jdbc.queryForList("select id from usuarios order by id desc limit 1", Long.class);
         if (antiguas == null || antiguas > 0 || items.isEmpty() || cajeros.isEmpty()) {
             return;
@@ -55,8 +55,9 @@ class VentasDeEjemplo {
                                 + "insert into ventas (fecha, cajero_id, total, metodo_pago, numero) "
                                 + "select ?, ?, ?, ?, ultimo from n returning id",
                         Long.class, Timestamp.from(fecha), cajeros.get(0), total, metodos[azar.nextInt(metodos.length)]);
-                jdbc.update("insert into detalles_venta (venta_id, producto_id, cantidad, precio_unitario) "
-                        + "values (?, ?, ?, ?)", venta, item.id(), cantidad, item.precio());
+                jdbc.update("insert into detalles_venta (venta_id, producto_id, cantidad, precio_unitario, costo_unitario) "
+                        + "values (?, ?, ?, ?, ?)", venta, item.id(), cantidad, item.precio(),
+                        item.costo());
             }
         }
     }

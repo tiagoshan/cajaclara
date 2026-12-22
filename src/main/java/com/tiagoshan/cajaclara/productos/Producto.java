@@ -19,6 +19,7 @@ public class Producto {
     private String codigo;
     private String nombre;
     private BigDecimal precio;
+    private BigDecimal costo;
     private int stock;
     private String categoria = "General";
     private boolean activo = true;
@@ -45,6 +46,10 @@ public class Producto {
         this.categoria = categoria == null || categoria.isBlank() ? "General" : categoria.trim();
     }
 
+    public void costear(BigDecimal costo) {
+        this.costo = costo;
+    }
+
     public void descontar(int cantidad) {
         if (cantidad > stock) {
             throw new ConflictoException("Stock insuficiente de " + nombre + ": quedan " + stock);
@@ -68,6 +73,7 @@ public class Producto {
     public String getCodigo() { return codigo; }
     public String getNombre() { return nombre; }
     public BigDecimal getPrecio() { return precio; }
+    public BigDecimal getCosto() { return costo; }
     public int getStock() { return stock; }
     public String getCategoria() { return categoria; }
     public boolean isActivo() { return activo; }

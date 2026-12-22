@@ -35,7 +35,7 @@ public class PanelController {
     }
 
     public record Resumen(BigDecimal total, int ventas, int unidades, BigDecimal totalAnterior,
-            List<Punto> dias, List<Punto> productos, List<Punto> metodos) {
+            List<Punto> dias, List<Punto> productos, List<Punto> metodos, Ganancia ganancia) {
     }
 
     @GetMapping("/panel")
@@ -74,7 +74,8 @@ public class PanelController {
                 actuales.stream().flatMap(v -> v.lineas().stream()).mapToInt(VentaRespuesta.Linea::cantidad).sum(),
                 suma(anteriores), serie,
                 porProducto.values().stream().sorted(Comparator.comparingInt(Punto::cantidad).reversed()).limit(6).toList(),
-                porMetodo.values().stream().sorted(Comparator.comparing(Punto::total).reversed()).toList());
+                porMetodo.values().stream().sorted(Comparator.comparing(Punto::total).reversed()).toList(),
+                Ganancia.de(actuales));
     }
 
     private List<VentaRespuesta> validas(LocalDate desde, LocalDate hasta) {
