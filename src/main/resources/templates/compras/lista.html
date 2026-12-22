@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeza('Compras')}"></head>
+<body class="app-shell">
+  <header th:replace="~{fragmentos :: barra('compras')}"></header>
+
+  <main class="container" style="max-width: 980px;">
+    <div class="page-head anim-rise">
+      <div>
+        <h1>Compras</h1>
+        <p>Registra la mercancía que entra: suma al stock y actualiza el costo promedio.</p>
+      </div>
+      <a th:href="@{/proveedores}" class="btn btn-ghost">Proveedores</a>
+    </div>
+
+    <div class="alert alert-ok" th:if="${mensaje}" th:text="${mensaje}"></div>
+    <div class="alert alert-err" th:if="${error}" th:text="${error}"></div>
+
+    <p class="card" th:if="${proveedores.isEmpty()}">
+      Primero <a th:href="@{/proveedores}">agrega un proveedor</a> para registrar compras.
+    </p>
+
+    <form class="card compra anim-rise" th:unless="${proveedores.isEmpty()}" th:action="@{/compras}" method="post">
+      <div class="compra-datos">
+        <div class="field"><label for="proveedorId">Proveedor</label>
+          <select id="proveedorId" name="proveedorId" class="select" required>
+            <option value="">Elige…</option>
+            <option th:each="p : ${proveedores}" th:value="${p.id}" th:text="${p.nombre}">Proveedor</option>
+          </select></div>
+        <div class="field"><label for="factura">N.º de factura (opcional)</label>
+          <input id="factura" name="factura" class="input" maxlength="40"></div>
+      </div>
+
+      <div id="renglones">
+        <div class="compra-renglon">
+          <div class="field"><label>Producto</label>
+            <select name="productoId" class="select" required aria-label="Producto">
+              <option value="">Elige…</option>
+              <option th:each="p : ${productos}" th:value="${p.id}" th:data-costo="${p.costo}"
+                      th:text="${p.nombre + ' (' + p.stock + ' en stock)'}">Producto</option>
+            </select></div>
+          <div class="field"><label>Cantidad</label>
+            <input name="cantidad" type="number" min="1" step="1" required class="input num" aria-label="Cantidad"></div>
+          <div class="field"><label>Costo por unidad</label>
+            <input name="costo" type="number" min="0" step="0.01" required class="input money" aria-label="Costo por unidad"></div>
+          <button type="button" class="btn btn-ghost btn-sm quitar" aria-label="Quitar producto">✕</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-ghost btn-sm" id="otro">+ Otro producto</button>
+      <div class="compra-pie">
+        <p class="esperado"><span>Total</span><strong class="money" id="total">$ 0</strong></p>
+        <button type="submit" class="btn btn-primary">Registrar compra</button>
+      </div>
+    </form>
+
+    <section class="card table-wrap anim-rise">
+      <table>
+        <thead>
+          <tr><th>Fecha</th><th>Proveedor</th><th>Factura</th><th class="align-right">Total</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr th:each="f : ${compras}">
+            <td class="num" th:text="${f.fecha}">fecha</td>
+            <td th:text="${f.compra.proveedor}">proveedor</td>
+            <td class="num" th:text="${f.compra.factura} ?: '—'">factura</td>
+            <td class="align-right money" th:text="${@dinero.formato(f.compra.total)}">0</td>
+            <td class="align-right"><a th:href="@{/compras/{id}(id=${f.id})}" class="btn btn-ghost btn-sm">Ver detalle</a></td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(compras)}">
+            <td colspan="5" style="text-align: center; color: var(--ink-muted); padding: 2rem;">Aún no hay compras.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+  <script th:src="@{/js/compras.js}"></script>
+</body>
+</html>

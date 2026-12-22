@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeza('Compra')}"></head>
+<body class="app-shell">
+  <header th:replace="~{fragmentos :: barra('compras')}"></header>
+
+  <main class="container" style="max-width: 860px;">
+    <div class="page-head anim-rise">
+      <div>
+        <h1 th:text="${compra.proveedor}">Proveedor</h1>
+        <p th:text="${fecha + ' · ' + (compra.factura != null ? 'factura ' + compra.factura : 'sin número de factura') + ' · registró ' + compra.usuario}">datos</p>
+      </div>
+      <a th:href="@{/compras}" class="btn btn-ghost">Volver a compras</a>
+    </div>
+
+    <section class="card table-wrap anim-rise">
+      <table>
+        <thead>
+          <tr><th>Producto</th><th class="align-right">Cantidad</th><th class="align-right">Costo</th><th class="align-right">Subtotal</th></tr>
+        </thead>
+        <tbody>
+          <tr th:each="r : ${compra.renglones}">
+            <td th:text="${r.nombre}">Producto</td>
+            <td class="align-right num" th:text="${r.cantidad}">1</td>
+            <td class="align-right money" th:text="${@dinero.formato(r.costoUnitario)}">0</td>
+            <td class="align-right money" th:text="${@dinero.formato(r.subtotal)}">0</td>
+          </tr>
+          <tr><td colspan="3"><strong>Total</strong></td>
+            <td class="align-right money"><strong th:text="${@dinero.formato(compra.total)}">0</strong></td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

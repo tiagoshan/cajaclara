@@ -488,3 +488,13 @@ button.ticket-nombre:hover { color: var(--accent); text-decoration: underline do
 .mixto[hidden] { display: none; }
 .mixto .resumen { grid-column: 1 / -1; }
 .pago-parte { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.85rem; color: var(--ink-muted); }
+
+/* compras */
+.compra { padding: 1.25rem; margin-bottom: 1.25rem; }
+.compra-pie .esperado { display: flex; align-items: baseline; gap: 0.75rem; margin: 0; padding: 0; border: 0; }
+.compra-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; }
+.compra-renglon { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 0.75rem; align-items: end; margin-bottom: 0.75rem; }
+.compra-renglon .field { margin: 0; min-width: 0; }
+.compra-renglon .input, .compra-renglon .select { width: 100%; min-width: 0; }
+.compra-pie { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; }
+@media (max-width: 640px) { .compra-renglon { grid-template-columns: 1fr 1fr auto; } .compra-renglon .field:first-child { grid-column: 1 / -1; } }

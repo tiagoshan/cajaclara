@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Entity
 @Table(name = "productos")
@@ -58,6 +59,15 @@ public class Producto {
     }
 
     public void reponer(int cantidad) {
+        stock += cantidad;
+    }
+
+    /** Entra mercancía: el costo queda como el promedio entre lo que había y lo que llega. */
+    public void recibir(int cantidad, BigDecimal costoUnitario) {
+        costo = costo == null || stock == 0 ? costoUnitario
+                : costo.multiply(BigDecimal.valueOf(stock))
+                        .add(costoUnitario.multiply(BigDecimal.valueOf(cantidad)))
+                        .divide(BigDecimal.valueOf((long) stock + cantidad), 2, RoundingMode.HALF_UP);
         stock += cantidad;
     }
 

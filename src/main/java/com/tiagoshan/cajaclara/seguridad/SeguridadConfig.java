@@ -62,7 +62,8 @@ public class SeguridadConfig {
                                 "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/productos/nuevo", "/productos/*/editar", "/productos/*/historial").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/productos/**").hasRole("ADMIN")
-                        .requestMatchers("/ventas/**", "/panel/**", "/configuracion/**", "/auditoria/**").hasRole("ADMIN")
+                        .requestMatchers("/ventas/**", "/panel/**", "/configuracion/**", "/auditoria/**",
+                                "/compras/**", "/proveedores/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 // el recibo se imprime desde un marco oculto de la propia aplicación
                 .headers(h -> h.frameOptions(f -> f.sameOrigin()))

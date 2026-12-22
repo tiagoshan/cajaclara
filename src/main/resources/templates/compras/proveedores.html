@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeza('Proveedores')}"></head>
+<body class="app-shell">
+  <header th:replace="~{fragmentos :: barra('compras')}"></header>
+
+  <main class="container" style="max-width: 860px;">
+    <div class="page-head anim-rise">
+      <div>
+        <h1>Proveedores</h1>
+        <p>A quién le compras la mercancía.</p>
+      </div>
+      <a th:href="@{/compras}" class="btn btn-ghost">Volver a compras</a>
+    </div>
+
+    <div class="alert alert-ok" th:if="${mensaje}" th:text="${mensaje}"></div>
+    <div class="alert alert-err" th:if="${error}" th:text="${error}"></div>
+
+    <form class="card filtros anim-rise" th:action="@{/proveedores}" method="post">
+      <div class="field"><label for="nombre">Nombre</label>
+        <input id="nombre" name="nombre" class="input" maxlength="120" required></div>
+      <div class="field"><label for="nit">NIT (opcional)</label>
+        <input id="nit" name="nit" class="input" maxlength="30"></div>
+      <div class="field"><label for="telefono">Teléfono (opcional)</label>
+        <input id="telefono" name="telefono" class="input" maxlength="30"></div>
+      <div class="filtros-acciones"><button type="submit" class="btn btn-primary">Agregar</button></div>
+    </form>
+
+    <section class="card table-wrap anim-rise">
+      <table>
+        <thead><tr><th>Nombre</th><th>NIT</th><th>Teléfono</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          <tr th:each="p : ${proveedores}">
+            <td th:text="${p.nombre}">Nombre</td>
+            <td class="num" th:text="${p.nit} ?: '—'">NIT</td>
+            <td class="num" th:text="${p.telefono} ?: '—'">Teléfono</td>
+            <td><span class="badge" th:classappend="${p.activo} ? 'badge-ok' : 'badge-off'"
+                      th:text="${p.activo} ? 'Activo' : 'Inactivo'">Activo</span></td>
+            <td class="align-right">
+              <form th:action="@{/proveedores/{id}/estado(id=${p.id})}" method="post">
+                <button type="submit" class="btn btn-ghost btn-sm" th:text="${p.activo} ? 'Desactivar' : 'Activar'">Desactivar</button>
+              </form>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(proveedores)}">
+            <td colspan="5" style="text-align: center; color: var(--ink-muted); padding: 2rem;">Aún no hay proveedores.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
