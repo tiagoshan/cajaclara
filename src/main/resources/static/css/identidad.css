@@ -139,3 +139,28 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   *, *::before, *::after { animation-delay: 0ms !important; }
   .sello { display: none; }
 }
+
+/* ---- Chips, cantidades y resumen ---- */
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.75rem 1rem 0; }
+.chips-compactas { padding: 0.35rem 0 0; }
+.chip {
+  font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  padding: 0.3rem 0.75rem; border-radius: 999px;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-muted);
+  text-decoration: none;
+  transition: background 180ms var(--ease-out), color 180ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.chip:active { transform: scale(0.95); }
+.chip.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ticket-line .ticket-nombre { flex: 1; min-width: 0; }
+.cantidad { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 999px; overflow: hidden; }
+.cantidad button { font: inherit; width: 26px; height: 28px; border: 0; background: var(--surface-subtle); color: var(--ink); cursor: pointer; }
+.cantidad button:hover { background: var(--accent-soft); color: var(--accent); }
+.cantidad input { width: 38px; border: 0; text-align: center; background: transparent; font-size: 0.85rem; -moz-appearance: textfield; appearance: textfield; }
+.cantidad input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.resumen { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1rem; margin-top: 0.75rem; font-size: 0.88rem; color: var(--ink-muted); }
+.resumen > :nth-child(even) { text-align: right; }
+.resumen-cambio { font-weight: 700; color: var(--ink); }
+.resumen .falta { color: var(--danger); }
+[hidden] { display: none !important; }

@@ -58,6 +58,7 @@ public class VentaService {
             producto.descontar(cantidad);
             venta.agregar(producto, cantidad);
         });
+        venta.cerrar(peticion.descuento(), peticion.recibido());
         return VentaRespuesta.de(ventas.save(venta));
     }
 

@@ -156,4 +156,24 @@ class VentaTests {
             assertThat(stockDe(p)).isZero();
         }
     }
+
+    @Test
+    void aplicaElDescuentoYCalculaElCambio() {
+        Producto p = producto("D-1", 5);
+        VentaRespuesta venta = servicio.registrar(CAJERO, new VentaPeticion(List.of(linea(p, 2)),
+                MetodoPago.EFECTIVO, 10, new BigDecimal("5000")));
+
+        assertThat(venta.subtotal()).isEqualByComparingTo("2000");
+        assertThat(venta.total()).isEqualByComparingTo("1800");
+        assertThat(venta.cambio()).isEqualByComparingTo("3200");
+    }
+
+    @Test
+    void siElEfectivoNoAlcanzaNoSeDescuentaStock() {
+        Producto p = producto("D-2", 5);
+        VentaPeticion corta = new VentaPeticion(List.of(linea(p, 2)), MetodoPago.EFECTIVO, 0, new BigDecimal("1500"));
+
+        assertThatThrownBy(() -> servicio.registrar(CAJERO, corta)).isInstanceOf(ConflictoException.class);
+        assertThat(stockDe(p)).isEqualTo(5);
+    }
 }

@@ -20,6 +20,7 @@ public class Producto {
     private String nombre;
     private BigDecimal precio;
     private int stock;
+    private String categoria = "General";
     private boolean activo = true;
 
     /** Control de concurrencia: impide guardar sobre una fila que otro ya cambió. */
@@ -38,6 +39,10 @@ public class Producto {
         this.nombre = nombre;
         this.precio = precio;
         this.stock = stock;
+    }
+
+    public void categorizar(String categoria) {
+        this.categoria = categoria == null || categoria.isBlank() ? "General" : categoria.trim();
     }
 
     public void descontar(int cantidad) {
@@ -60,5 +65,6 @@ public class Producto {
     public String getNombre() { return nombre; }
     public BigDecimal getPrecio() { return precio; }
     public int getStock() { return stock; }
+    public String getCategoria() { return categoria; }
     public boolean isActivo() { return activo; }
 }

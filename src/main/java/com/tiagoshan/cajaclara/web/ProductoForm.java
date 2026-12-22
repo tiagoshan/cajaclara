@@ -23,6 +23,8 @@ public class ProductoForm {
     @NotNull @Min(0)
     private Integer stock;
     private boolean activo = true;
+    @Size(max = 40)
+    private String categoria = "General";
 
     static ProductoForm de(ProductoRespuesta p) {
         ProductoForm form = new ProductoForm();
@@ -32,11 +34,12 @@ public class ProductoForm {
         form.precio = p.precio();
         form.stock = p.stock();
         form.activo = p.activo();
+        form.categoria = p.categoria();
         return form;
     }
 
     ProductoPeticion aPeticion() {
-        return new ProductoPeticion(sku.trim(), nombre.trim(), precio, stock, activo);
+        return new ProductoPeticion(sku.trim(), nombre.trim(), precio, stock, activo, categoria);
     }
 
     public Long getId() { return id; }
@@ -49,6 +52,8 @@ public class ProductoForm {
     public void setPrecio(BigDecimal precio) { this.precio = precio; }
     public Integer getStock() { return stock; }
     public void setStock(Integer stock) { this.stock = stock; }
+    public String getCategoria() { return categoria; }
+    public void setCategoria(String categoria) { this.categoria = categoria; }
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
 }

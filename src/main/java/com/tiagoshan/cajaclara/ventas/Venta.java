@@ -2,6 +2,8 @@ package com.tiagoshan.cajaclara.ventas;
 
 import com.tiagoshan.cajaclara.productos.Producto;
 import com.tiagoshan.cajaclara.usuarios.Usuario;
+import java.math.RoundingMode;
+import com.tiagoshan.cajaclara.comun.ConflictoException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.EnumType;
@@ -35,6 +37,12 @@ public class Venta {
 
     private BigDecimal total = BigDecimal.ZERO;
 
+    @Column(name = "descuento_porcentaje")
+    private int descuento;
+
+    /** Efectivo que entregó el cliente; nulo si no se registró. */
+    private BigDecimal recibido;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "metodo_pago")
     private MetodoPago metodoPago;
@@ -58,6 +66,29 @@ public class Venta {
         total = total.add(detalle.subtotal());
     }
 
+    /** Se llama después de añadir todas las líneas. */
+    public void cerrar(int porcentaje, BigDecimal efectivo) {
+        descuento = porcentaje;
+        total = total.multiply(BigDecimal.valueOf(100 - porcentaje))
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        if (metodoPago == MetodoPago.EFECTIVO && efectivo != null) {
+            if (efectivo.compareTo(total) < 0) {
+                throw new ConflictoException("El efectivo recibido no alcanza para cubrir el total");
+            }
+            recibido = efectivo;
+        }
+    }
+
+    public BigDecimal subtotal() {
+        return detalles.stream().map(DetalleVenta::subtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal cambio() {
+        return recibido == null ? null : recibido.subtract(total);
+    }
+
+    public int getDescuento() { return descuento; }
+    public BigDecimal getRecibido() { return recibido; }
     public Long getId() { return id; }
     public Instant getFecha() { return fecha; }
     public Usuario getCajero() { return cajero; }

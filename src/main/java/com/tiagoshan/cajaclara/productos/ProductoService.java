@@ -32,6 +32,7 @@ public class ProductoService {
             throw codigoRepetido(datos.codigo());
         }
         Producto producto = new Producto(datos.codigo(), datos.nombre(), datos.precio(), datos.stock());
+        producto.categorizar(datos.categoria());
         return ProductoRespuesta.de(productos.save(producto));
     }
 
@@ -41,6 +42,9 @@ public class ProductoService {
             throw codigoRepetido(datos.codigo());
         }
         producto.actualizar(datos.codigo(), datos.nombre(), datos.precio(), datos.stock());
+        if (datos.categoria() != null) {
+            producto.categorizar(datos.categoria());
+        }
         if (Boolean.TRUE.equals(datos.activo())) {
             producto.activar();
         } else if (Boolean.FALSE.equals(datos.activo())) {
