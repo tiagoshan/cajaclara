@@ -52,6 +52,10 @@ public class Producto {
         stock -= cantidad;
     }
 
+    public void reponer(int cantidad) {
+        stock += cantidad;
+    }
+
     public void desactivar() {
         this.activo = false;
     }

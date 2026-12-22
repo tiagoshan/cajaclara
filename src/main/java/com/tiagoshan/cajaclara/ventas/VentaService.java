@@ -9,6 +9,7 @@ import com.tiagoshan.cajaclara.usuarios.Usuario;
 import com.tiagoshan.cajaclara.usuarios.UsuarioRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Function;
@@ -60,6 +61,25 @@ public class VentaService {
         });
         venta.cerrar(peticion.descuento(), peticion.recibido());
         return VentaRespuesta.de(ventas.save(venta));
+    }
+
+    /** Anula la venta y devuelve las unidades al inventario, todo en una transacción. */
+    public VentaRespuesta anular(Long id, String usuario, String motivo) {
+        Venta venta = ventas.bloquear(id)
+                .orElseThrow(() -> new NoEncontradoException("No existe la venta " + id));
+        venta.anular(usuario, motivo.trim());
+
+        Map<Long, Producto> bloqueados = productos.bloquearParaVenta(
+                        venta.getDetalles().stream().map(d -> d.getProducto().getId()).toList()).stream()
+                .collect(Collectors.toMap(Producto::getId, Function.identity()));
+        venta.getDetalles().forEach(d -> bloqueados.get(d.getProducto().getId()).reponer(d.getCantidad()));
+        return VentaRespuesta.de(venta);
+    }
+
+    @Transactional(readOnly = true)
+    public List<VentaRespuesta> entre(Instant desde, Instant hasta) {
+        return ventas.findByFechaGreaterThanEqualAndFechaLessThanOrderByFechaDesc(desde, hasta).stream()
+                .map(VentaRespuesta::de).toList();
     }
 
     @Transactional(readOnly = true)

@@ -16,7 +16,20 @@
       </div>
     </div>
 
+    <div th:if="${mensaje}" class="alert alert-ok" th:text="${mensaje}"></div>
+    <div th:if="${error}" class="alert alert-err" th:text="${error}"></div>
+    <div th:if="${venta.anulada}" class="alert alert-err"
+         th:text="'Venta anulada por ' + ${venta.anuladaPor} + ': ' + ${venta.motivoAnulacion}"></div>
+
     <div class="kpi-grid anim-stagger">
+      <div class="kpi" th:if="${venta.descuento > 0}">
+        <div class="kpi-label" th:text="'Descuento ' + ${venta.descuento} + ' %'">Descuento</div>
+        <div class="kpi-value money" th:text="'− ' + ${@dinero.formato(venta.subtotal.subtract(venta.total))}">0</div>
+      </div>
+      <div class="kpi" th:if="${venta.recibido != null}">
+        <div class="kpi-label" th:text="'Recibido ' + ${@dinero.formato(venta.recibido)}">Recibido</div>
+        <div class="kpi-value money" th:text="'Cambio ' + ${@dinero.formato(venta.cambio)}">0</div>
+      </div>
       <div class="kpi">
         <div class="kpi-label">Método de pago</div>
         <div class="kpi-value" style="font-size: 1.15rem;" th:text="${venta.metodoPago}">EFECTIVO</div>
@@ -47,6 +60,14 @@
         </tbody>
       </table>
     </section>
+
+    <form th:unless="${venta.anulada}" class="card anular" method="post" th:action="@{/ventas/{id}/anular(id=${venta.id})}">
+      <div class="field">
+        <label for="motivo">Anular esta venta</label>
+        <input id="motivo" name="motivo" class="input" maxlength="200" required placeholder="Motivo: devolución, error al cobrar…">
+      </div>
+      <button type="submit" class="btn btn-danger-soft">Anular y devolver stock</button>
+    </form>
   </main>
 </body>
 </html>

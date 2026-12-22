@@ -38,6 +38,11 @@ public class VentaController {
         return servicio.listar(pageable);
     }
 
+    @PostMapping("/{id}/anulacion")
+    public VentaRespuesta anular(@PathVariable Long id, @Valid @RequestBody Anulacion datos, Principal usuario) {
+        return servicio.anular(id, usuario.getName(), datos.motivo());
+    }
+
     @GetMapping("/{id}")
     public VentaRespuesta obtener(@PathVariable Long id) {
         return servicio.obtener(id);

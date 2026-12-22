@@ -164,3 +164,15 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .resumen-cambio { font-weight: 700; color: var(--ink); }
 .resumen .falta { color: var(--danger); }
 [hidden] { display: none !important; }
+
+/* ---- Filtros y anulación ---- */
+.filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; padding: 1rem 1.15rem; margin-bottom: 1.25rem; }
+.filtros .field { margin: 0; flex: 1 1 150px; }
+.filtros-acciones { display: flex; gap: 0.5rem; }
+.filtros-rapidos { width: 100%; padding: 0; }
+.fila-anulada td { color: var(--ink-muted); }
+.fila-anulada .total { text-decoration: line-through; }
+.anular { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; padding: 1rem 1.15rem; margin-top: 1.25rem; }
+.anular .field { flex: 1 1 260px; margin: 0; }
+.alert { margin-bottom: 1rem; }
+@media print { .anular, .topbar, .page-head .btn { display: none !important; } }

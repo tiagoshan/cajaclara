@@ -1,9 +1,18 @@
 package com.tiagoshan.cajaclara.web;
 
+import com.tiagoshan.cajaclara.comun.ConflictoException;
+import com.tiagoshan.cajaclara.ventas.VentaRespuesta;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.security.Principal;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.tiagoshan.cajaclara.productos.ProductoRepository;
 import com.tiagoshan.cajaclara.ventas.VentaService;
 import java.time.LocalDate;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -42,12 +51,48 @@ public class VistasController {
         return "caja";
     }
 
-    /** Las 100 ventas más recientes. */
     @GetMapping("/ventas")
-    public String ventas(Model model) {
-        var pagina = ventas.listar(PageRequest.of(0, 100, Sort.by(Sort.Direction.DESC, "fecha")));
-        model.addAttribute("ventas", pagina.contenido().stream().map(VentaVista::de).toList());
+    public String ventas(FiltroVentas filtro, Model model) {
+        var lista = filtro.aplicar(ventas);
+        var validas = lista.stream().filter(v -> !v.anulada()).toList();
+        BigDecimal total = validas.stream().map(VentaRespuesta::total).reduce(BigDecimal.ZERO, BigDecimal::add);
+        model.addAttribute("filtro", filtro);
+        model.addAttribute("ventas", lista.stream().map(VentaVista::de).toList());
+        model.addAttribute("total", total);
+        model.addAttribute("cantidad", validas.size());
+        model.addAttribute("promedio", validas.isEmpty() ? BigDecimal.ZERO
+                : total.divide(BigDecimal.valueOf(validas.size()), 0, RoundingMode.HALF_UP));
+        model.addAttribute("anuladas", lista.size() - validas.size());
         return "ventas/lista";
+    }
+
+    @GetMapping(value = "/ventas/exportar.csv", produces = "text/csv;charset=UTF-8")
+    public ResponseEntity<String> exportar(FiltroVentas filtro) {
+        StringBuilder csv = new StringBuilder("\uFEFF")
+                .append(Csv.fila("Folio", "Fecha", "Cajero", "Pago", "Subtotal", "Descuento %", "Total", "Estado"));
+        filtro.aplicar(ventas).stream().map(VentaVista::de).forEach(v -> csv.append(Csv.fila(v.id(), v.fecha(),
+                v.cajero(), v.metodoPago(), v.subtotal().toPlainString(), v.descuento(), v.total().toPlainString(),
+                v.anulada() ? "Anulada" : "Válida")));
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"ventas_%s_a_%s.csv\"".formatted(filtro.desde(), filtro.hasta()))
+                .body(csv.toString());
+    }
+
+    @PostMapping("/ventas/{id}/anular")
+    public String anular(@PathVariable Long id, @RequestParam String motivo, Principal usuario,
+            RedirectAttributes redireccion) {
+        if (motivo.isBlank() || motivo.length() > 200) {
+            redireccion.addFlashAttribute("error", "Escribe el motivo (máximo 200 caracteres).");
+        } else {
+            try {
+                ventas.anular(id, usuario.getName(), motivo);
+                redireccion.addFlashAttribute("mensaje", "Venta anulada y stock devuelto al inventario.");
+            } catch (ConflictoException e) {
+                redireccion.addFlashAttribute("error", e.getMessage());
+            }
+        }
+        return "redirect:/ventas/" + id;
     }
 
     @GetMapping("/ventas/{id}")

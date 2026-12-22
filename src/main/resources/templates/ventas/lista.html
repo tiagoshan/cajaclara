@@ -13,30 +13,63 @@
       <a th:href="@{/caja}" class="btn btn-primary">Nueva venta</a>
     </div>
 
+    <form class="card filtros anim-rise" th:action="@{/ventas}" method="get">
+      <div class="field"><label for="desde">Desde</label>
+        <input id="desde" name="desde" type="date" class="input" th:value="${filtro.desde}"></div>
+      <div class="field"><label for="hasta">Hasta</label>
+        <input id="hasta" name="hasta" type="date" class="input" th:value="${filtro.hasta}"></div>
+      <div class="field"><label for="metodo">Método</label>
+        <select id="metodo" name="metodo" class="select">
+          <option value="">Todos</option>
+          <option th:each="m : ${T(com.tiagoshan.cajaclara.ventas.MetodoPago).values()}" th:value="${m}"
+                  th:text="${m}" th:selected="${filtro.metodo == m}">EFECTIVO</option>
+        </select></div>
+      <div class="field"><label for="estado">Estado</label>
+        <select id="estado" name="estado" class="select">
+          <option value="">Todas</option>
+          <option value="validas" th:selected="${filtro.estado == 'validas'}">Válidas</option>
+          <option value="anuladas" th:selected="${filtro.estado == 'anuladas'}">Anuladas</option>
+        </select></div>
+      <div class="filtros-acciones">
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        <button type="submit" class="btn btn-ghost" th:formaction="@{/ventas/exportar.csv}">Exportar CSV</button>
+      </div>
+      <div class="chips chips-compactas filtros-rapidos">
+        <a class="chip" th:href="@{/ventas(desde=${filtro.hoy()},hasta=${filtro.hoy()})}">Hoy</a>
+        <a class="chip" th:href="@{/ventas(desde=${filtro.hoy().minusDays(6)},hasta=${filtro.hoy()})}">7 días</a>
+        <a class="chip" th:href="@{/ventas(desde=${filtro.hoy().minusDays(29)},hasta=${filtro.hoy()})}">30 días</a>
+      </div>
+    </form>
+
+    <div class="kpi-grid anim-stagger">
+      <div class="kpi"><div class="kpi-label">Total vendido</div><div class="kpi-value money" th:text="${@dinero.formato(total)}">0</div></div>
+      <div class="kpi"><div class="kpi-label">Ventas válidas</div><div class="kpi-value num" th:text="${cantidad}">0</div></div>
+      <div class="kpi"><div class="kpi-label">Ticket promedio</div><div class="kpi-value money" th:text="${@dinero.formato(promedio)}">0</div></div>
+      <div class="kpi"><div class="kpi-label">Anuladas</div><div class="kpi-value num" th:text="${anuladas}">0</div></div>
+    </div>
+
     <section class="card table-wrap anim-rise">
       <table>
         <thead>
           <tr>
-            <th>Folio</th>
-            <th>Fecha</th>
-            <th>Pago</th>
-            <th class="align-right">Total</th>
-            <th class="align-right">Comprobante</th>
+            <th>Folio</th><th>Fecha</th><th>Cajero</th><th>Pago</th>
+            <th class="align-right">Unidades</th><th class="align-right">Total</th><th class="align-right">Comprobante</th>
           </tr>
         </thead>
         <tbody>
-          <tr th:each="v : ${ventas}">
+          <tr th:each="v : ${ventas}" th:classappend="${v.anulada} ? 'fila-anulada'">
             <td class="num" style="font-weight: 600;" th:text="'#' + ${v.id}">#1</td>
-            <td class="num" th:text="${v.fecha}">2026-12-21</td>
-            <td><span class="badge badge-ok" th:text="${v.metodoPago}">EFECTIVO</span></td>
-            <td class="align-right money" style="font-weight: 600;" th:text="${@dinero.formato(v.total)}">0.00</td>
-            <td class="align-right">
-              <a th:href="@{/ventas/{id}(id=${v.id})}" class="btn btn-ghost btn-sm">Ver detalle</a>
-            </td>
+            <td class="num" th:text="${v.fecha}">fecha</td>
+            <td th:text="${v.cajero}">cajero</td>
+            <td><span class="badge" th:classappend="${v.anulada} ? 'badge-off' : 'badge-ok'"
+                      th:text="${v.anulada} ? 'ANULADA' : ${v.metodoPago}">EFECTIVO</span></td>
+            <td class="align-right num" th:text="${v.unidades}">1</td>
+            <td class="align-right money total" style="font-weight: 600;" th:text="${@dinero.formato(v.total)}">0</td>
+            <td class="align-right"><a th:href="@{/ventas/{id}(id=${v.id})}" class="btn btn-ghost btn-sm">Ver detalle</a></td>
           </tr>
           <tr th:if="${#lists.isEmpty(ventas)}">
-            <td colspan="5" style="text-align: center; color: var(--ink-muted); padding: 2rem;">
-              Aún no se han registrado ventas.
+            <td colspan="7" style="text-align: center; color: var(--ink-muted); padding: 2rem;">
+              No hay ventas con esos filtros.
             </td>
           </tr>
         </tbody>

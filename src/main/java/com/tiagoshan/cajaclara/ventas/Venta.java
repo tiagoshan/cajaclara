@@ -47,6 +47,15 @@ public class Venta {
     @Column(name = "metodo_pago")
     private MetodoPago metodoPago;
 
+    @Column(name = "anulada_en")
+    private Instant anuladaEn;
+
+    @Column(name = "anulada_por")
+    private String anuladaPor;
+
+    @Column(name = "motivo_anulacion")
+    private String motivoAnulacion;
+
     @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL)
     private List<DetalleVenta> detalles = new ArrayList<>();
 
@@ -78,6 +87,21 @@ public class Venta {
             recibido = efectivo;
         }
     }
+
+    /** La venta no se borra: queda marcada para que el historial cuadre. */
+    public void anular(String usuario, String motivo) {
+        if (isAnulada()) {
+            throw new ConflictoException("La venta " + id + " ya estaba anulada");
+        }
+        anuladaEn = Instant.now();
+        anuladaPor = usuario;
+        motivoAnulacion = motivo;
+    }
+
+    public boolean isAnulada() { return anuladaEn != null; }
+    public Instant getAnuladaEn() { return anuladaEn; }
+    public String getAnuladaPor() { return anuladaPor; }
+    public String getMotivoAnulacion() { return motivoAnulacion; }
 
     public BigDecimal subtotal() {
         return detalles.stream().map(DetalleVenta::subtotal).reduce(BigDecimal.ZERO, BigDecimal::add);

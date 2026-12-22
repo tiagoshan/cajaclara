@@ -58,9 +58,17 @@ class VistasTests {
     @Test
     @WithMockUser(roles = "ADMIN")
     void elAdministradorVeTodasLasPantallas() throws Exception {
-        for (String ruta : new String[] {"/caja", "/productos", "/productos/nuevo", "/ventas"}) {
+        for (String ruta : new String[] {"/caja", "/productos", "/productos/nuevo", "/ventas",
+                "/ventas?estado=anuladas&metodo=TARJETA"}) {
             mvc.perform(get(ruta)).andExpect(status().isOk()).andExpect(content().string(containsString("CajaClara")));
         }
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void exportaLasVentasEnCsv() throws Exception {
+        mvc.perform(get("/ventas/exportar.csv")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Folio")));
     }
 
     @Test

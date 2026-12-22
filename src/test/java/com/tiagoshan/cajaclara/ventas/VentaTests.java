@@ -176,4 +176,16 @@ class VentaTests {
         assertThatThrownBy(() -> servicio.registrar(CAJERO, corta)).isInstanceOf(ConflictoException.class);
         assertThat(stockDe(p)).isEqualTo(5);
     }
+
+    @Test
+    void anularDevuelveElStockUnaSolaVez() {
+        Producto p = producto("AN-1", 5);
+        VentaRespuesta venta = servicio.registrar(CAJERO, new VentaPeticion(List.of(linea(p, 3))));
+
+        assertThat(servicio.anular(venta.id(), "admin", "Devolución").anulada()).isTrue();
+        assertThat(stockDe(p)).isEqualTo(5);
+        assertThatThrownBy(() -> servicio.anular(venta.id(), "admin", "otra vez"))
+                .isInstanceOf(ConflictoException.class);
+        assertThat(stockDe(p)).isEqualTo(5);
+    }
 }

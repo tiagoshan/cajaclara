@@ -7,7 +7,9 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-public record VentaVista(Long id, String fecha, MetodoPago metodoPago, BigDecimal total, List<Detalle> detalles) {
+public record VentaVista(Long id, String fecha, String cajero, MetodoPago metodoPago, BigDecimal subtotal, int descuento,
+        BigDecimal total, BigDecimal recibido, BigDecimal cambio, boolean anulada, String motivoAnulacion,
+        String anuladaPor, int unidades, List<Detalle> detalles) {
 
     static final ZoneId ZONA = ZoneId.of("America/Bogota");
     private static final DateTimeFormatter FORMATO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZONA);
@@ -16,8 +18,11 @@ public record VentaVista(Long id, String fecha, MetodoPago metodoPago, BigDecima
     }
 
     static VentaVista de(VentaRespuesta v) {
-        return new VentaVista(v.id(), FORMATO.format(v.fecha()), v.metodoPago(), v.total(), v.lineas().stream()
-                .map(l -> new Detalle(l.producto(), l.cantidad(), l.precioUnitario(), l.subtotal()))
-                .toList());
+        return new VentaVista(v.id(), FORMATO.format(v.fecha()), v.cajero(), v.metodoPago(), v.subtotal(),
+                v.descuento(), v.total(), v.recibido(), v.cambio(), v.anulada(), v.motivoAnulacion(), v.anuladaPor(),
+                v.lineas().stream().mapToInt(VentaRespuesta.Linea::cantidad).sum(),
+                v.lineas().stream()
+                        .map(l -> new Detalle(l.producto(), l.cantidad(), l.precioUnitario(), l.subtotal()))
+                        .toList());
     }
 }
