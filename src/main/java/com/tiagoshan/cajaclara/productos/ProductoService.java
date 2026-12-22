@@ -1,5 +1,7 @@
 package com.tiagoshan.cajaclara.productos;
 
+import java.util.List;
+import org.springframework.security.core.context.SecurityContextHolder;
 import com.tiagoshan.cajaclara.comun.ConflictoException;
 import com.tiagoshan.cajaclara.comun.NoEncontradoException;
 import com.tiagoshan.cajaclara.comun.Pagina;
@@ -13,8 +15,40 @@ public class ProductoService {
 
     private final ProductoRepository productos;
 
-    public ProductoService(ProductoRepository productos) {
+    private final MovimientoRepository movimientos;
+
+    public ProductoService(ProductoRepository productos, MovimientoRepository movimientos) {
         this.productos = productos;
+        this.movimientos = movimientos;
+    }
+
+    /** Suma o resta unidades dejando constancia de quién y por qué. */
+    public ProductoRespuesta ajustar(Long id, Ajuste ajuste) {
+        Producto producto = productos.bloquearParaVenta(List.of(id)).stream().findFirst()
+                .orElseThrow(() -> new NoEncontradoException("No existe el producto " + id));
+        int cantidad = ajuste.cantidad();
+        if (cantidad == 0) {
+            throw new ConflictoException("El ajuste no puede ser cero");
+        }
+        if (cantidad > 0) {
+            producto.reponer(cantidad);
+        } else {
+            producto.descontar(-cantidad);
+        }
+        anotar(producto, TipoMovimiento.AJUSTE, cantidad, ajuste.nota().trim());
+        return ProductoRespuesta.de(producto);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Movimiento> movimientos(Long id) {
+        buscar(id);
+        return movimientos.findTop50ByProductoIdOrderByIdDesc(id);
+    }
+
+    private void anotar(Producto producto, TipoMovimiento tipo, int cantidad, String nota) {
+        var sesion = SecurityContextHolder.getContext().getAuthentication();
+        movimientos.save(new Movimiento(producto, tipo, cantidad,
+                sesion == null ? "sistema" : sesion.getName(), nota));
     }
 
     @Transactional(readOnly = true)
@@ -33,7 +67,9 @@ public class ProductoService {
         }
         Producto producto = new Producto(datos.codigo(), datos.nombre(), datos.precio(), datos.stock());
         producto.categorizar(datos.categoria());
-        return ProductoRespuesta.de(productos.save(producto));
+        productos.save(producto);
+        anotar(producto, TipoMovimiento.INICIAL, producto.getStock(), "Producto creado");
+        return ProductoRespuesta.de(producto);
     }
 
     public ProductoRespuesta editar(Long id, ProductoPeticion datos) {
@@ -41,6 +77,7 @@ public class ProductoService {
         if (productos.existsByCodigoAndIdNot(datos.codigo(), id)) {
             throw codigoRepetido(datos.codigo());
         }
+        int antes = producto.getStock();
         producto.actualizar(datos.codigo(), datos.nombre(), datos.precio(), datos.stock());
         if (datos.categoria() != null) {
             producto.categorizar(datos.categoria());
@@ -49,6 +86,9 @@ public class ProductoService {
             producto.activar();
         } else if (Boolean.FALSE.equals(datos.activo())) {
             producto.desactivar();
+        }
+        if (producto.getStock() != antes) {
+            anotar(producto, TipoMovimiento.AJUSTE, producto.getStock() - antes, "Edición del producto");
         }
         return ProductoRespuesta.de(producto);
     }

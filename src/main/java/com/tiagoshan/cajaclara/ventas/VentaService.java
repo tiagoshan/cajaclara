@@ -1,5 +1,8 @@
 package com.tiagoshan.cajaclara.ventas;
 
+import com.tiagoshan.cajaclara.productos.Movimiento;
+import com.tiagoshan.cajaclara.productos.MovimientoRepository;
+import com.tiagoshan.cajaclara.productos.TipoMovimiento;
 import com.tiagoshan.cajaclara.comun.ConflictoException;
 import com.tiagoshan.cajaclara.comun.NoEncontradoException;
 import com.tiagoshan.cajaclara.comun.Pagina;
@@ -26,7 +29,11 @@ public class VentaService {
     private final ProductoRepository productos;
     private final UsuarioRepository usuarios;
 
-    public VentaService(VentaRepository ventas, ProductoRepository productos, UsuarioRepository usuarios) {
+    private final MovimientoRepository movimientos;
+
+    public VentaService(VentaRepository ventas, ProductoRepository productos, UsuarioRepository usuarios,
+            MovimientoRepository movimientos) {
+        this.movimientos = movimientos;
         this.ventas = ventas;
         this.productos = productos;
         this.usuarios = usuarios;
@@ -60,7 +67,10 @@ public class VentaService {
             venta.agregar(producto, cantidad);
         });
         venta.cerrar(peticion.descuento(), peticion.recibido());
-        return VentaRespuesta.de(ventas.save(venta));
+        ventas.save(venta);
+        cantidades.forEach((id, cantidad) -> movimientos.save(new Movimiento(bloqueados.get(id),
+                TipoMovimiento.VENTA, -cantidad, nombreCajero, "Venta #" + venta.getId())));
+        return VentaRespuesta.de(venta);
     }
 
     /** Anula la venta y devuelve las unidades al inventario, todo en una transacción. */
@@ -72,7 +82,12 @@ public class VentaService {
         Map<Long, Producto> bloqueados = productos.bloquearParaVenta(
                         venta.getDetalles().stream().map(d -> d.getProducto().getId()).toList()).stream()
                 .collect(Collectors.toMap(Producto::getId, Function.identity()));
-        venta.getDetalles().forEach(d -> bloqueados.get(d.getProducto().getId()).reponer(d.getCantidad()));
+        venta.getDetalles().forEach(d -> {
+            Producto producto = bloqueados.get(d.getProducto().getId());
+            producto.reponer(d.getCantidad());
+            movimientos.save(new Movimiento(producto, TipoMovimiento.ANULACION, d.getCantidad(), usuario,
+                    "Anulación de la venta #" + id));
+        });
         return VentaRespuesta.de(venta);
     }
 

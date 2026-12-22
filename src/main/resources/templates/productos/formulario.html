@@ -27,7 +27,8 @@
 
           <div class="field">
             <label for="stock">Stock</label>
-            <input id="stock" type="number" min="0" class="input num" th:field="*{stock}" required>
+            <input id="stock" type="number" min="0" class="input num" th:field="*{stock}" th:readonly="${producto.id != null}" required>
+            <a th:if="${producto.id != null}" class="enlace" th:href="@{/productos/{id}/historial(id=${producto.id})}">Ajustar stock e historial</a>
           </div>
 
           <div class="field form-span-2">

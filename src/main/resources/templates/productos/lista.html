@@ -15,41 +15,74 @@
 
     <div class="alert alert-ok" th:if="${mensaje}" th:text="${mensaje}">Guardado</div>
 
+    <div class="kpi-grid anim-stagger">
+      <div class="kpi"><div class="kpi-label">Productos activos</div><div class="kpi-value num" th:text="${activos}">0</div></div>
+      <div class="kpi"><div class="kpi-label">Valor del inventario</div><div class="kpi-value money" th:text="${@dinero.formato(valor)}">0</div></div>
+      <div class="kpi"><div class="kpi-label">Stock bajo</div><div class="kpi-value num" th:text="${bajos}">0</div></div>
+      <div class="kpi"><div class="kpi-label">Agotados</div><div class="kpi-value num" th:text="${agotados}">0</div></div>
+    </div>
+
+    <section class="card filtros anim-rise">
+      <div class="field"><label for="buscar">Buscar</label>
+        <input id="buscar" type="search" class="input" placeholder="Nombre o SKU"></div>
+      <div class="field"><label for="categoria">Categoría</label>
+        <select id="categoria" class="select">
+          <option value="">Todas</option>
+          <option th:each="c : ${categorias}" th:value="${c}" th:text="${c}">General</option>
+        </select></div>
+      <div id="estados" class="chips chips-compactas filtros-rapidos" role="group" aria-label="Filtrar por estado">
+        <button type="button" class="chip is-on" data-estado="">Todos</button>
+        <button type="button" class="chip" data-estado="bajo">Stock bajo</button>
+        <button type="button" class="chip" data-estado="agotado">Agotados</button>
+        <button type="button" class="chip" data-estado="inactivo">Inactivos</button>
+      </div>
+    </section>
+
     <section class="card table-wrap anim-rise">
-      <table>
+      <table id="inventario">
         <thead>
           <tr>
-            <th>SKU</th>
-            <th>Producto</th>
-            <th class="align-right">Precio</th>
-            <th class="align-right">Stock</th>
+            <th><button type="button" class="ordenar" data-orden="sku">SKU</button></th>
+            <th><button type="button" class="ordenar" data-orden="nombre">Producto</button></th>
+            <th><button type="button" class="ordenar" data-orden="categoria">Categoría</button></th>
+            <th class="align-right"><button type="button" class="ordenar" data-orden="precio">Precio</button></th>
+            <th class="align-right"><button type="button" class="ordenar" data-orden="stock">Stock</button></th>
             <th>Estado</th>
             <th class="align-right">Acciones</th>
           </tr>
         </thead>
         <tbody>
-          <tr th:each="p : ${productos}">
+          <tr th:each="p : ${productos}"
+              th:attr="data-sku=${p.sku},data-nombre=${p.nombre},data-categoria=${p.categoria},data-precio=${p.precio},data-stock=${p.stock},data-estado=${!p.activo ? 'inactivo' : (p.stock == 0 ? 'agotado' : (p.stock <= 5 ? 'bajo' : 'ok'))}">
             <td class="num" th:text="${p.sku}">SKU-01</td>
             <td style="font-weight: 600;" th:text="${p.nombre}">Nombre</td>
+            <td th:text="${p.categoria}">General</td>
             <td class="align-right money" th:text="${@dinero.formato(p.precio)}">0.00</td>
-            <td class="align-right num" th:text="${p.stock}">0</td>
+            <td class="align-right num">
+              <span th:text="${p.stock}">0</span>
+              <span class="nivel" aria-hidden="true"><i th:style="'width:' + ${p.stock >= 30 ? 100 : p.stock * 100 / 30} + '%'"
+                    th:classappend="${p.stock <= 5} ? 'poco'"></i></span>
+            </td>
             <td>
               <span class="badge"
                     th:classappend="${!p.activo or p.stock == 0 ? 'badge-off' : (p.stock <= 5 ? 'badge-warn' : 'badge-ok')}"
                     th:text="${!p.activo ? 'Inactivo' : (p.stock == 0 ? 'Agotado' : (p.stock <= 5 ? 'Stock bajo' : 'Disponible'))}">Disponible</span>
             </td>
-            <td class="align-right">
-              <a th:href="@{/productos/{id}/editar(id=${p.id})}" class="btn btn-ghost btn-sm" sec:authorize="hasRole('ADMIN')">Editar</a>
+            <td class="align-right acciones" sec:authorize="hasRole('ADMIN')">
+              <a th:href="@{/productos/{id}/historial(id=${p.id})}" class="btn btn-ghost btn-sm">Stock</a>
+              <a th:href="@{/productos/{id}/editar(id=${p.id})}" class="btn btn-ghost btn-sm">Editar</a>
             </td>
+            <td sec:authorize="!hasRole('ADMIN')"></td>
           </tr>
-          <tr th:if="${#lists.isEmpty(productos)}">
-            <td colspan="6" style="text-align: center; color: var(--ink-muted); padding: 2rem;">
-              No hay productos registrados todavía.
+          <tr id="sin-filas" th:hidden="${!#lists.isEmpty(productos)}">
+            <td colspan="7" style="text-align: center; color: var(--ink-muted); padding: 2rem;">
+              No hay productos que mostrar.
             </td>
           </tr>
         </tbody>
       </table>
     </section>
   </main>
+  <script th:src="@{/js/productos.js}"></script>
 </body>
 </html>

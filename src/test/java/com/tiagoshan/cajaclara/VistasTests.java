@@ -45,6 +45,16 @@ class VistasTests {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
+    void ajustarElStockApareceEnElHistorial() throws Exception {
+        Long id = productos.findAll().get(0).getId();
+        mvc.perform(post("/productos/" + id + "/ajuste").with(csrf()).param("cantidad", "4").param("nota", "Compra"))
+                .andExpect(redirectedUrl("/productos/" + id + "/historial"));
+        mvc.perform(get("/productos/" + id + "/historial"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("+4")));
+    }
+
+    @Test
     void sinSesionVaAlLogin() throws Exception {
         mvc.perform(get("/caja")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/login")).andExpect(status().isOk()).andExpect(content().string(containsString("Bienvenido")));

@@ -42,6 +42,7 @@ public class SeguridadConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/login").permitAll()
+                        .requestMatchers("/api/productos/*/movimientos").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/productos/**").authenticated()
                         .requestMatchers("/api/productos/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/ventas").authenticated()
@@ -59,7 +60,7 @@ public class SeguridadConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/css/**", "/js/**", "/error", "/actuator/health",
                                 "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers("/productos/nuevo", "/productos/*/editar").hasRole("ADMIN")
+                        .requestMatchers("/productos/nuevo", "/productos/*/editar", "/productos/*/historial").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/productos/**").hasRole("ADMIN")
                         .requestMatchers("/ventas/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

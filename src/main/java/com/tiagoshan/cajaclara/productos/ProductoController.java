@@ -56,4 +56,14 @@ public class ProductoController {
     public void desactivar(@PathVariable Long id) {
         servicio.desactivar(id);
     }
+
+    @PostMapping("/{id}/ajustes")
+    public ProductoRespuesta ajustar(@PathVariable Long id, @Valid @RequestBody Ajuste ajuste) {
+        return servicio.ajustar(id, ajuste);
+    }
+
+    @GetMapping("/{id}/movimientos")
+    public java.util.List<Movimiento> movimientos(@PathVariable Long id) {
+        return servicio.movimientos(id);
+    }
 }

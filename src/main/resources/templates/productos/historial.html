@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragmentos :: cabeza('Stock de ' + ${producto.nombre})}"></head>
+<body class="app-shell">
+  <header th:replace="~{fragmentos :: barra('productos')}"></header>
+
+  <main class="container" style="max-width: 920px;">
+    <div class="page-head anim-rise">
+      <div>
+        <h1 th:text="${producto.nombre}">Producto</h1>
+        <p th:text="${producto.codigo} + ' · ' + ${producto.categoria}">SKU</p>
+      </div>
+      <a th:href="@{/productos}" class="btn btn-ghost">Volver</a>
+    </div>
+
+    <div th:if="${mensaje}" class="alert alert-ok" th:text="${mensaje}"></div>
+    <div th:if="${error}" class="alert alert-err" th:text="${error}" role="alert"></div>
+
+    <div class="kpi-grid anim-stagger">
+      <div class="kpi"><div class="kpi-label">En existencia</div><div class="kpi-value num" th:text="${producto.stock}">0</div></div>
+      <div class="kpi"><div class="kpi-label">Precio</div><div class="kpi-value money" th:text="${@dinero.formato(producto.precio)}">0</div></div>
+    </div>
+
+    <form class="card anular" method="post" th:action="@{/productos/{id}/ajuste(id=${producto.id})}">
+      <div class="field" style="flex: 0 1 140px;">
+        <label for="cantidad">Cantidad (+ / −)</label>
+        <input id="cantidad" name="cantidad" type="number" class="input num" required placeholder="+10">
+      </div>
+      <div class="field">
+        <label for="nota">Motivo</label>
+        <input id="nota" name="nota" class="input" maxlength="200" required placeholder="Compra a proveedor, pérdida, conteo…">
+      </div>
+      <button type="submit" class="btn btn-primary">Ajustar stock</button>
+    </form>
+
+    <section class="card table-wrap anim-rise" style="margin-top: 1.25rem;">
+      <table>
+        <thead>
+          <tr><th>Fecha</th><th>Tipo</th><th class="align-right">Cambio</th><th class="align-right">Quedó en</th><th>Usuario</th><th>Detalle</th></tr>
+        </thead>
+        <tbody>
+          <tr th:each="m : ${movimientos}">
+            <td class="num" th:text="${m.fecha}">fecha</td>
+            <td><span class="badge" th:classappend="${m.cantidad < 0} ? 'badge-warn' : 'badge-ok'" th:text="${m.tipo}">AJUSTE</span></td>
+            <td class="align-right num" style="font-weight: 600;" th:text="${(m.cantidad > 0 ? '+' : '') + m.cantidad}">+1</td>
+            <td class="align-right num" th:text="${m.stock}">0</td>
+            <td th:text="${m.usuario}">usuario</td>
+            <td th:text="${m.nota}">nota</td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(movimientos)}">
+            <td colspan="6" style="text-align: center; color: var(--ink-muted); padding: 2rem;">
+              Sin movimientos registrados. El historial empieza con la próxima venta o ajuste.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

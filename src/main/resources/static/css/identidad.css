@@ -176,3 +176,15 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .anular .field { flex: 1 1 260px; margin: 0; }
 .alert { margin-bottom: 1rem; }
 @media print { .anular, .topbar, .page-head .btn { display: none !important; } }
+
+/* ---- Inventario ---- */
+.ordenar { font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.ordenar:hover { color: var(--accent); }
+.ordenar[data-sentido="asc"]::after { content: " ↑"; }
+.ordenar[data-sentido="desc"]::after { content: " ↓"; }
+.nivel { display: block; width: 56px; height: 4px; margin: 4px 0 0 auto; border-radius: 9px; background: var(--surface-subtle); overflow: hidden; }
+.nivel i { display: block; height: 100%; background: var(--accent); animation: crecer 0.7s var(--ease-out) both; transform-origin: left; }
+.nivel i.poco { background: var(--warn); }
+@keyframes crecer { from { transform: scaleX(0); } }
+.acciones { white-space: nowrap; }
+.enlace { font-size: 0.82rem; color: var(--accent); }

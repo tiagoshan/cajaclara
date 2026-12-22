@@ -49,6 +49,8 @@ class VentaTests {
     ProductoRepository productos;
     @Autowired
     UsuarioRepository usuarios;
+    @Autowired
+    com.tiagoshan.cajaclara.productos.MovimientoRepository movimientos;
 
     @BeforeEach
     void preparar() {
@@ -187,5 +189,16 @@ class VentaTests {
         assertThatThrownBy(() -> servicio.anular(venta.id(), "admin", "otra vez"))
                 .isInstanceOf(ConflictoException.class);
         assertThat(stockDe(p)).isEqualTo(5);
+    }
+
+    @Test
+    void cadaVentaYAnulacionQuedanEnElHistorial() {
+        Producto p = producto("MOV-1", 5);
+        VentaRespuesta venta = servicio.registrar(CAJERO, new VentaPeticion(List.of(linea(p, 2))));
+        servicio.anular(venta.id(), "admin", "Devolución");
+
+        assertThat(movimientos.findTop50ByProductoIdOrderByIdDesc(p.getId()))
+                .extracting(m -> m.getCantidad() + " -> " + m.getStockResultante())
+                .containsExactly("2 -> 5", "-2 -> 3");
     }
 }
