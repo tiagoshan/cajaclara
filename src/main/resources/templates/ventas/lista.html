@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ventas — CajaClara</title>
+  <link rel="stylesheet" th:href="@{/css/estilos.css}">
+</head>
+<body class="app-shell">
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="brand" th:href="@{/caja}">
+        <span class="auth-dot" style="background: var(--accent); box-shadow: none;" aria-hidden="true"></span>
+        <span>CajaClara</span>
+      </a>
+      <nav class="nav" aria-label="Navegación principal">
+        <a th:href="@{/caja}">Caja</a>
+        <a th:href="@{/productos}">Productos</a>
+        <a th:href="@{/ventas}" class="is-active" sec:authorize="hasRole('ADMIN')">Ventas</a>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <span class="user-pill" sec:authentication="name">usuario</span>
+      <form th:action="@{/logout}" method="post">
+        <button type="submit" class="btn btn-ghost btn-sm">Salir</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-head anim-rise">
+      <div>
+        <h1>Historial de ventas</h1>
+        <p>Comprobantes emitidos, método de pago y acceso rápido al desglose.</p>
+      </div>
+      <a th:href="@{/caja}" class="btn btn-primary">Nueva venta</a>
+    </div>
+
+    <section class="card table-wrap anim-rise">
+      <table>
+        <thead>
+          <tr>
+            <th>Folio</th>
+            <th>Fecha</th>
+            <th>Pago</th>
+            <th class="align-right">Total</th>
+            <th class="align-right">Comprobante</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="v : ${ventas}">
+            <td class="num" style="font-weight: 600;" th:text="'#' + ${v.id}">#1</td>
+            <td class="num" th:text="${v.fecha}">2026-12-21</td>
+            <td><span class="badge badge-ok" th:text="${v.metodoPago}">EFECTIVO</span></td>
+            <td class="align-right money" style="font-weight: 600;" th:text="${@dinero.formato(v.total)}">0.00</td>
+            <td class="align-right">
+              <a th:href="@{/ventas/{id}(id=${v.id})}" class="btn btn-ghost btn-sm">Ver detalle</a>
+            </td>
+          </tr>
+          <tr th:if="${#lists.isEmpty(ventas)}">
+            <td colspan="5" style="text-align: center; color: var(--ink-muted); padding: 2rem;">
+              Aún no se han registrado ventas.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

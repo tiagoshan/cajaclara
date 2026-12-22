@@ -4,7 +4,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
-public record VentaRespuesta(Long id, Instant fecha, String cajero, BigDecimal total, List<Linea> lineas) {
+public record VentaRespuesta(Long id, Instant fecha, String cajero, BigDecimal total, List<Linea> lineas,
+        MetodoPago metodoPago) {
 
     public record Linea(Long productoId, String producto, int cantidad, BigDecimal precioUnitario, BigDecimal subtotal) {
     }
@@ -14,6 +15,6 @@ public record VentaRespuesta(Long id, Instant fecha, String cajero, BigDecimal t
                 venta.getDetalles().stream()
                         .map(d -> new Linea(d.getProducto().getId(), d.getProducto().getNombre(), d.getCantidad(),
                                 d.getPrecioUnitario(), d.subtotal()))
-                        .toList());
+                        .toList(), venta.getMetodoPago());
     }
 }

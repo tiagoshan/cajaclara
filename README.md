@@ -1,12 +1,16 @@
 # CajaClara
 
-API REST de inventario y caja para una tienda pequeña. El administrador gestiona los productos, el cajero registra las ventas y el stock se descuenta solo.
+Sistema de inventario y caja para una tienda pequeña. El administrador gestiona los productos, el cajero registra las ventas y el stock se descuenta solo.
+
+![Pantalla de caja](docs/caja.png)
+
+Incluye una interfaz web y una API REST documentada:
 
 ![Documentación de la API en Swagger](docs/screenshot.png)
 
 ## Tecnologías
 
-Java 17 · Spring Boot · Spring Security (JWT) · Spring Data JPA · PostgreSQL · Flyway · Swagger · JUnit y Testcontainers · Docker · GitHub Actions
+Java 17 · Spring Boot · Spring Security (JWT) · Spring Data JPA · Thymeleaf · PostgreSQL · Flyway · Swagger · JUnit y Testcontainers · Docker · GitHub Actions
 
 ## Reglas del negocio
 
@@ -28,7 +32,7 @@ docker compose up -d --wait
 mvn spring-boot:run "-Dspring-boot.run.profiles=demo"
 ```
 
-Abre http://localhost:8080/swagger-ui.html.
+Abre http://localhost:8080 para la interfaz web, o http://localhost:8080/swagger-ui.html para la API.
 
 El perfil `demo` crea productos de ejemplo y dos usuarios **solo para pruebas en tu equipo**:
 
@@ -37,7 +41,7 @@ El perfil `demo` crea productos de ejemplo y dos usuarios **solo para pruebas en
 | `admin` | `demo-admin-local` | Gestionar productos, vender y consultar ventas |
 | `cajero` | `demo-cajero-local` | Consultar productos y vender |
 
-Para probar: ejecuta `POST /api/auth/login`, copia el `token`, pulsa **Authorize** y pégalo.
+Para probar la API: ejecuta `POST /api/auth/login`, copia el `token`, pulsa **Authorize** y pégalo.
 
 Sin el perfil `demo` no se crea ningún usuario; define `ADMIN_PASSWORD`, `CAJERO_PASSWORD` y `JWT_SECRET` (mínimo 32 caracteres) como variables de entorno.
 
@@ -61,5 +65,4 @@ Las pruebas levantan su propio PostgreSQL con Testcontainers, así que Docker de
 
 ## Pendiente
 
-- Interfaz web
 - Despliegue

@@ -12,12 +12,13 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /** Convierte las excepciones en respuestas con el formato estándar ProblemDetail. */
-@RestControllerAdvice
+@RestControllerAdvice(annotations = RestController.class)
 public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(NoEncontradoException.class)

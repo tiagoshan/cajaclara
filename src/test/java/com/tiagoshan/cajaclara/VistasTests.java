@@ -1,0 +1,82 @@
+package com.tiagoshan.cajaclara;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.tiagoshan.cajaclara.productos.Producto;
+import com.tiagoshan.cajaclara.productos.ProductoRepository;
+import java.math.BigDecimal;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest(properties = "app.usuarios.admin-password=clave-de-prueba")
+@AutoConfigureMockMvc
+@Import(PostgresDePrueba.class)
+class VistasTests {
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    ProductoRepository productos;
+
+    // con datos, para que las filas de las tablas también se dibujen
+    @BeforeEach
+    void preparar() {
+        productos.save(new Producto("VISTA-1", "Producto de prueba", new BigDecimal("1000"), 3));
+    }
+
+    @AfterEach
+    void limpiar() {
+        productos.deleteAll();
+    }
+
+    @Test
+    void sinSesionVaAlLogin() throws Exception {
+        mvc.perform(get("/caja")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/login")).andExpect(status().isOk()).andExpect(content().string(containsString("Bienvenido")));
+    }
+
+    @Test
+    void elFormularioIniciaSesion() throws Exception {
+        mvc.perform(formLogin().user("admin").password("clave-de-prueba")).andExpect(redirectedUrl("/caja"));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void elAdministradorVeTodasLasPantallas() throws Exception {
+        for (String ruta : new String[] {"/caja", "/productos", "/productos/nuevo", "/ventas"}) {
+            mvc.perform(get(ruta)).andExpect(status().isOk()).andExpect(content().string(containsString("CajaClara")));
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = "CAJERO")
+    void elCajeroNoAdministra() throws Exception {
+        mvc.perform(get("/caja")).andExpect(status().isOk());
+        mvc.perform(get("/ventas")).andExpect(status().isForbidden());
+        mvc.perform(get("/productos/nuevo")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "CAJERO")
+    void cobrarExigeElTokenCsrf() throws Exception {
+        mvc.perform(post("/caja/ventas").contentType("application/json").content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/caja/ventas").with(csrf()).contentType("application/json").content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+}

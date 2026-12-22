@@ -7,6 +7,8 @@ import com.tiagoshan.cajaclara.productos.Producto;
 import com.tiagoshan.cajaclara.productos.ProductoRepository;
 import com.tiagoshan.cajaclara.usuarios.Usuario;
 import com.tiagoshan.cajaclara.usuarios.UsuarioRepository;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Function;
@@ -44,7 +46,7 @@ public class VentaService {
         Map<Long, Producto> bloqueados = productos.bloquearParaVenta(cantidades.keySet()).stream()
                 .collect(Collectors.toMap(Producto::getId, Function.identity()));
 
-        Venta venta = new Venta(cajero);
+        Venta venta = new Venta(cajero, peticion.metodoPago());
         cantidades.forEach((id, cantidad) -> {
             Producto producto = bloqueados.get(id);
             if (producto == null) {
@@ -57,6 +59,11 @@ public class VentaService {
             venta.agregar(producto, cantidad);
         });
         return VentaRespuesta.de(ventas.save(venta));
+    }
+
+    @Transactional(readOnly = true)
+    public BigDecimal totalDesde(Instant desde) {
+        return ventas.totalDesde(desde);
     }
 
     @Transactional(readOnly = true)

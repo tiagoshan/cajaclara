@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="'Venta #' + ${venta.id} + ' — CajaClara'">Detalle de venta</title>
+  <link rel="stylesheet" th:href="@{/css/estilos.css}">
+</head>
+<body class="app-shell">
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="brand" th:href="@{/caja}">
+        <span class="auth-dot" style="background: var(--accent); box-shadow: none;" aria-hidden="true"></span>
+        <span>CajaClara</span>
+      </a>
+      <nav class="nav" aria-label="Navegación principal">
+        <a th:href="@{/caja}">Caja</a>
+        <a th:href="@{/productos}">Productos</a>
+        <a th:href="@{/ventas}" class="is-active" sec:authorize="hasRole('ADMIN')">Ventas</a>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <span class="user-pill" sec:authentication="name">usuario</span>
+      <form th:action="@{/logout}" method="post">
+        <button type="submit" class="btn btn-ghost btn-sm">Salir</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="container" style="max-width: 840px;">
+    <div class="page-head anim-rise">
+      <div>
+        <h1 th:text="'Comprobante #' + ${venta.id}">Comprobante</h1>
+        <p th:text="'Emitido el ' + ${venta.fecha}">Fecha</p>
+      </div>
+      <div style="display: flex; gap: 0.6rem;">
+        <button type="button" class="btn btn-ghost" onclick="window.print()">Imprimir</button>
+        <a th:href="@{/ventas}" class="btn btn-primary">Volver a ventas</a>
+      </div>
+    </div>
+
+    <div class="kpi-grid anim-stagger">
+      <div class="kpi">
+        <div class="kpi-label">Método de pago</div>
+        <div class="kpi-value" style="font-size: 1.15rem;" th:text="${venta.metodoPago}">EFECTIVO</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Total cobrado</div>
+        <div class="kpi-value money" style="color: var(--accent);" th:text="${@dinero.formato(venta.total)}">0.00</div>
+      </div>
+    </div>
+
+    <section class="card table-wrap anim-rise">
+      <table>
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th class="align-right">Cantidad</th>
+            <th class="align-right">Precio unit.</th>
+            <th class="align-right">Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="d : ${venta.detalles}">
+            <td style="font-weight: 600;" th:text="${d.productoNombre}">Producto</td>
+            <td class="align-right num" th:text="${d.cantidad}">1</td>
+            <td class="align-right money" th:text="${@dinero.formato(d.precioUnitario)}">0.00</td>
+            <td class="align-right money" style="font-weight: 600;" th:text="${@dinero.formato(d.subtotal)}">0.00</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

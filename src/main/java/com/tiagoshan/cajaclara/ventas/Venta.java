@@ -3,6 +3,9 @@ package com.tiagoshan.cajaclara.ventas;
 import com.tiagoshan.cajaclara.productos.Producto;
 import com.tiagoshan.cajaclara.usuarios.Usuario;
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -32,13 +35,18 @@ public class Venta {
 
     private BigDecimal total = BigDecimal.ZERO;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "metodo_pago")
+    private MetodoPago metodoPago;
+
     @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL)
     private List<DetalleVenta> detalles = new ArrayList<>();
 
     protected Venta() {
     }
 
-    public Venta(Usuario cajero) {
+    public Venta(Usuario cajero, MetodoPago metodoPago) {
+        this.metodoPago = metodoPago;
         this.cajero = cajero;
         this.fecha = Instant.now();
     }
@@ -53,6 +61,7 @@ public class Venta {
     public Long getId() { return id; }
     public Instant getFecha() { return fecha; }
     public Usuario getCajero() { return cajero; }
+    public MetodoPago getMetodoPago() { return metodoPago; }
     public BigDecimal getTotal() { return total; }
     public List<DetalleVenta> getDetalles() { return detalles; }
 }
