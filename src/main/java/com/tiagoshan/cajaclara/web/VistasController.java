@@ -69,9 +69,9 @@ public class VistasController {
     @GetMapping(value = "/ventas/exportar.csv", produces = "text/csv;charset=UTF-8")
     public ResponseEntity<String> exportar(FiltroVentas filtro) {
         StringBuilder csv = new StringBuilder("\uFEFF")
-                .append(Csv.fila("Folio", "Fecha", "Cajero", "Pago", "Subtotal", "Descuento %", "Total", "Estado"));
-        filtro.aplicar(ventas).stream().map(VentaVista::de).forEach(v -> csv.append(Csv.fila(v.id(), v.fecha(),
-                v.cajero(), v.metodoPago(), v.subtotal().toPlainString(), v.descuento(), v.total().toPlainString(),
+                .append(Csv.fila("Factura", "Fecha", "Cliente", "Documento", "Cajero", "Pago", "Subtotal", "Descuento %", "Total", "Estado"));
+        filtro.aplicar(ventas).stream().map(VentaVista::de).forEach(v -> csv.append(Csv.fila(v.factura(), v.fecha(),
+                v.clienteNombre(), v.clienteDocumento(), v.cajero(), v.metodoPago(), v.subtotal().toPlainString(), v.descuento(), v.total().toPlainString(),
                 v.anulada() ? "Anulada" : "Válida")));
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,

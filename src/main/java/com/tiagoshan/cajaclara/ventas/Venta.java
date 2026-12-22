@@ -35,6 +35,14 @@ public class Venta {
     @JoinColumn(name = "cajero_id")
     private Usuario cajero;
 
+    private Long numero;
+
+    @Column(name = "cliente_nombre")
+    private String clienteNombre;
+
+    @Column(name = "cliente_documento")
+    private String clienteDocumento;
+
     private BigDecimal total = BigDecimal.ZERO;
 
     @Column(name = "descuento_porcentaje")
@@ -67,6 +75,19 @@ public class Venta {
         this.cajero = cajero;
         this.fecha = Instant.now();
     }
+
+    public void facturar(long consecutivo, String nombre, String documento) {
+        numero = consecutivo;
+        clienteNombre = nombre;
+        clienteDocumento = documento;
+    }
+
+    public String factura() {
+        return "FAC-%06d".formatted(numero);
+    }
+
+    public String getClienteNombre() { return clienteNombre; }
+    public String getClienteDocumento() { return clienteDocumento; }
 
     /** Añade una línea con el precio vigente y actualiza el total. */
     public void agregar(Producto producto, int cantidad) {

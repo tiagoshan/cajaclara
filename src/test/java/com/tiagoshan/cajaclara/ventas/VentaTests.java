@@ -201,4 +201,20 @@ class VentaTests {
                 .extracting(m -> m.getCantidad() + " -> " + m.getStockResultante())
                 .containsExactly("2 -> 5", "-2 -> 3");
     }
+
+    @Test
+    void unaVentaRechazadaNoDejaHuecoEnLaNumeracion() {
+        Producto p = producto("1000", 2);
+
+        long primera = numero(servicio.registrar(CAJERO, new VentaPeticion(List.of(linea(p, 1)))));
+        assertThatThrownBy(() -> servicio.registrar(CAJERO, new VentaPeticion(List.of(linea(p, 5)))))
+                .isInstanceOf(RuntimeException.class);
+        long segunda = numero(servicio.registrar(CAJERO, new VentaPeticion(List.of(linea(p, 1)))));
+
+        assertThat(segunda).isEqualTo(primera + 1);
+    }
+
+    private static long numero(VentaRespuesta venta) {
+        return Long.parseLong(venta.factura().substring(4));
+    }
 }

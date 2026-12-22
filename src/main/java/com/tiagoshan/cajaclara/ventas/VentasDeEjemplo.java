@@ -51,7 +51,9 @@ class VentasDeEjemplo {
                 int cantidad = 1 + azar.nextInt(3);
                 BigDecimal total = item.precio().multiply(BigDecimal.valueOf(cantidad));
                 Long venta = jdbc.queryForObject(
-                        "insert into ventas (fecha, cajero_id, total, metodo_pago) values (?, ?, ?, ?) returning id",
+                        "with n as (update consecutivos set ultimo = ultimo + 1 where nombre = 'factura' returning ultimo) "
+                                + "insert into ventas (fecha, cajero_id, total, metodo_pago, numero) "
+                                + "select ?, ?, ?, ?, ultimo from n returning id",
                         Long.class, Timestamp.from(fecha), cajeros.get(0), total, metodos[azar.nextInt(metodos.length)]);
                 jdbc.update("insert into detalles_venta (venta_id, producto_id, cantidad, precio_unitario) "
                         + "values (?, ?, ?, ?)", venta, item.id(), cantidad, item.precio());

@@ -86,7 +86,7 @@ class VistasTests {
     @WithMockUser(roles = "ADMIN")
     void exportaLasVentasEnCsv() throws Exception {
         mvc.perform(get("/ventas/exportar.csv")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Folio")));
+                .andExpect(content().string(containsString("Factura")));
     }
 
     @Test

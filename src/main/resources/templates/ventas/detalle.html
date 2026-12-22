@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragmentos :: cabeza('Venta #' + ${venta.id})}"></head>
+<head th:replace="~{fragmentos :: cabeza('Factura ' + ${venta.factura})}"></head>
 <body class="app-shell">
   <header th:replace="~{fragmentos :: barra('ventas')}"></header>
 
   <main class="container" style="max-width: 840px;">
     <div class="page-head anim-rise">
       <div>
-        <h1 th:text="'Comprobante #' + ${venta.id}">Comprobante</h1>
-        <p th:text="'Emitido el ' + ${venta.fecha}">Fecha</p>
+        <h1 th:text="'Factura ' + ${venta.factura}">Factura</h1>
+        <p th:text="'Emitida el ' + ${venta.fecha}">Fecha</p>
+        <p th:text="'Cliente: ' + (${venta.clienteNombre} ?: 'Consumidor final') + (${venta.clienteDocumento} != null ? ' · ' + ${venta.clienteDocumento} : '')">Cliente</p>
       </div>
       <div style="display: flex; gap: 0.6rem;">
         <a th:href="@{/recibos/{id}(id=${venta.id})}" class="btn btn-ghost">Imprimir recibo</a>

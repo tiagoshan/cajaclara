@@ -299,3 +299,14 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   .papel { box-shadow: none; animation: none; margin: 0; font-size: 11px; }
   .papel-58 .papel { box-shadow: none; animation: none; font-size: 10px; }
 }
+
+/* ---- Cliente: el panel flota para no empujar el botón de cobrar ---- */
+.cliente { position: relative; margin-top: 0.5rem; }
+.vista-caja .ticket > .cliente { z-index: 5; }
+.cliente summary { list-style: none; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--accent);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cliente summary::-webkit-details-marker { display: none; }
+.cliente-campos { position: absolute; left: 0; right: 0; top: calc(100% + 0.35rem); display: grid; grid-template-columns: 1.4fr 1fr;
+  gap: 0.6rem; padding: 0.75rem; background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md); animation: riseIn 180ms var(--ease-out) both; }
+.cliente-campos .btn { grid-column: 1 / -1; justify-self: end; }

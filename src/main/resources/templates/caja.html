@@ -56,6 +56,17 @@
           <p class="auth-sub" style="margin: 1rem 0; text-align: center;">Aún no hay artículos en el ticket.</p>
         </div>
 
+        <details class="cliente">
+          <summary id="cliente-resumen">+ Datos del cliente (opcional)</summary>
+          <div class="cliente-campos">
+            <div class="field"><label for="cliente-nombre">Nombre o razón social</label>
+              <input id="cliente-nombre" class="input" maxlength="120" autocomplete="off"></div>
+            <div class="field"><label for="cliente-documento">Cédula o NIT</label>
+              <input id="cliente-documento" class="input" maxlength="30" autocomplete="off"></div>
+            <button type="button" class="btn btn-ghost btn-sm" id="cliente-listo">Listo</button>
+          </div>
+        </details>
+
         <div class="ticket-opciones">
         <div class="field">
           <label for="metodo-pago">Método de pago</label>

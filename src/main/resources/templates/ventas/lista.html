@@ -52,14 +52,15 @@
       <table>
         <thead>
           <tr>
-            <th>Folio</th><th>Fecha</th><th>Cajero</th><th>Pago</th>
+            <th>Factura</th><th>Fecha</th><th>Cliente</th><th>Cajero</th><th>Pago</th>
             <th class="align-right">Unidades</th><th class="align-right">Total</th><th class="align-right">Comprobante</th>
           </tr>
         </thead>
         <tbody>
           <tr th:each="v : ${ventas}" th:classappend="${v.anulada} ? 'fila-anulada'">
-            <td class="num" style="font-weight: 600;" th:text="'#' + ${v.id}">#1</td>
+            <td class="num" style="font-weight: 600;" th:text="${v.factura}">FAC-000001</td>
             <td class="num" th:text="${v.fecha}">fecha</td>
+            <td th:text="${v.clienteNombre} ?: 'Consumidor final'">cliente</td>
             <td th:text="${v.cajero}">cajero</td>
             <td><span class="badge" th:classappend="${v.anulada} ? 'badge-off' : 'badge-ok'"
                       th:text="${v.anulada} ? 'ANULADA' : ${v.metodoPago}">EFECTIVO</span></td>
@@ -68,7 +69,7 @@
             <td class="align-right"><a th:href="@{/ventas/{id}(id=${v.id})}" class="btn btn-ghost btn-sm">Ver detalle</a></td>
           </tr>
           <tr th:if="${#lists.isEmpty(ventas)}">
-            <td colspan="7" style="text-align: center; color: var(--ink-muted); padding: 2rem;">
+            <td colspan="8" style="text-align: center; color: var(--ink-muted); padding: 2rem;">
               No hay ventas con esos filtros.
             </td>
           </tr>

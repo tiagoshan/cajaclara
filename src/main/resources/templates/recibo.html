@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragmentos :: cabeza('Recibo #' + ${venta.id})}"></head>
+<head th:replace="~{fragmentos :: cabeza('Recibo ' + ${venta.factura})}"></head>
 <body class="vista-recibo">
   <nav class="recibo-acciones" aria-label="Opciones de impresión">
     <div class="chips">
@@ -21,7 +21,9 @@
       <div th:text="'Tel. ' + ${negocio.telefono}">Teléfono</div>
     </header>
     <hr>
-    <div class="papel-fila"><span th:text="'Comprobante #' + ${venta.id}">Comprobante</span><span th:text="${venta.fecha}">Fecha</span></div>
+    <div class="papel-fila"><span th:text="'Factura ' + ${venta.factura}">Factura</span><span th:text="${venta.fecha}">Fecha</span></div>
+    <div th:text="'Cliente: ' + (${venta.clienteNombre} ?: 'Consumidor final')">Cliente</div>
+    <div th:if="${venta.clienteDocumento != null}" th:text="'Documento: ' + ${venta.clienteDocumento}">Documento</div>
     <div th:text="'Atendió: ' + ${venta.cajero}">Cajero</div>
     <div th:if="${venta.anulada}" class="papel-anulada">VENTA ANULADA</div>
     <hr>

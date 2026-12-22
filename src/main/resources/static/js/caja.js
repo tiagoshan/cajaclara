@@ -144,6 +144,8 @@ async function confirmarVenta() {
       body: JSON.stringify({
         metodoPago: document.getElementById('metodo-pago').value,
         descuento: descuento,
+        clienteNombre: document.getElementById('cliente-nombre').value,
+        clienteDocumento: document.getElementById('cliente-documento').value,
         recibido: recibido.value === '' ? null : Number(recibido.value),
         lineas: [...ticket].map(([id, l]) => ({ productoId: Number(id), cantidad: l.cantidad }))
       })
@@ -155,7 +157,7 @@ async function confirmarVenta() {
     }
     // se recarga para ver el stock y las ventas del día actualizados
     sessionStorage.setItem('ultimoRecibo', cuerpo.id);
-    sessionStorage.setItem('ultimaVenta', 'Venta #' + cuerpo.id + ' registrada: ' + formato.format(cuerpo.total)
+    sessionStorage.setItem('ultimaVenta', cuerpo.factura + ' registrada: ' + formato.format(cuerpo.total)
       + (cuerpo.cambio ? '. Entregar cambio: ' + formato.format(cuerpo.cambio) : ''));
     location.reload();
   } catch (e) {
@@ -240,3 +242,21 @@ function pintarBarra() {
 }
 new MutationObserver(pintarBarra).observe(document.querySelector('.ticket'),
   { childList: true, subtree: true, characterData: true });
+
+// El nombre del cliente se muestra en el resumen para verlo sin abrir el panel.
+const cliente = document.querySelector('.cliente');
+document.getElementById('cliente-nombre').addEventListener('input', e => {
+  const nombre = e.target.value.trim();
+  document.getElementById('cliente-resumen').textContent =
+    nombre ? 'Cliente: ' + nombre : '+ Datos del cliente (opcional)';
+});
+document.getElementById('cliente-listo').addEventListener('click', () => cliente.open = false);
+cliente.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === 'Escape') {
+    e.preventDefault();
+    e.stopPropagation();
+    cliente.open = false;
+    cliente.querySelector('summary').focus();
+  }
+});
+document.addEventListener('click', e => { if (!cliente.contains(e.target)) cliente.open = false; });

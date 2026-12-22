@@ -30,9 +30,11 @@ public class VentaService {
     private final UsuarioRepository usuarios;
 
     private final MovimientoRepository movimientos;
+    private final Consecutivos consecutivos;
 
     public VentaService(VentaRepository ventas, ProductoRepository productos, UsuarioRepository usuarios,
-            MovimientoRepository movimientos) {
+            MovimientoRepository movimientos, Consecutivos consecutivos) {
+        this.consecutivos = consecutivos;
         this.movimientos = movimientos;
         this.ventas = ventas;
         this.productos = productos;
@@ -67,9 +69,10 @@ public class VentaService {
             venta.agregar(producto, cantidad);
         });
         venta.cerrar(peticion.descuento(), peticion.recibido());
+        venta.facturar(consecutivos.siguienteFactura(), peticion.clienteNombre(), peticion.clienteDocumento());
         ventas.save(venta);
         cantidades.forEach((id, cantidad) -> movimientos.save(new Movimiento(bloqueados.get(id),
-                TipoMovimiento.VENTA, -cantidad, nombreCajero, "Venta #" + venta.getId())));
+                TipoMovimiento.VENTA, -cantidad, nombreCajero, "Venta " + venta.factura())));
         return VentaRespuesta.de(venta);
     }
 
@@ -86,7 +89,7 @@ public class VentaService {
             Producto producto = bloqueados.get(d.getProducto().getId());
             producto.reponer(d.getCantidad());
             movimientos.save(new Movimiento(producto, TipoMovimiento.ANULACION, d.getCantidad(), usuario,
-                    "Anulación de la venta #" + id));
+                    "Anulación de la venta " + venta.factura()));
         });
         return VentaRespuesta.de(venta);
     }
