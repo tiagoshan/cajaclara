@@ -1,10 +1,21 @@
 # CajaClara
 
-Sistema de inventario y caja para una tienda pequeña. El administrador gestiona los productos, el cajero registra las ventas y el stock se descuenta solo.
+Sistema de inventario y caja para una tienda pequeña. El administrador gestiona el inventario y revisa las cifras; el cajero registra las ventas y el stock se descuenta solo.
 
 ![Pantalla de caja](docs/caja.png)
 
-Incluye una interfaz web y una API REST documentada:
+## Qué se puede hacer
+
+| Sección | Opciones |
+|---|---|
+| **Caja** | Filtro por categoría, cantidades editables, descuento y cálculo del cambio |
+| **Ventas** | Filtros por fecha, método y estado; anulación con devolución del stock; exportación a CSV |
+| **Productos** | Búsqueda, filtros, orden por columna, ajuste de stock e historial de movimientos |
+| **Panel** | Ventas por día, productos más vendidos, métodos de pago y productos por reponer |
+
+![Panel con gráficas de ventas](docs/panel.png)
+
+Además de la interfaz web, incluye una API REST documentada:
 
 ![Documentación de la API en Swagger](docs/screenshot.png)
 
@@ -20,6 +31,8 @@ Java 17 · Spring Boot · Spring Security (JWT) · Spring Data JPA · Thymeleaf 
 | Una venta es todo o nada | Toda la venta ocurre en una transacción |
 | Dos cajeros no venden la misma última unidad | Se bloquean las filas de los productos (`SELECT ... FOR UPDATE`), siempre en el mismo orden |
 | Cambiar un precio no altera ventas pasadas | Cada línea guarda el precio del momento |
+| Anular una venta devuelve el stock una sola vez | La venta se bloquea y queda marcada con quién la anuló y por qué |
+| Todo cambio de stock deja rastro | Ventas, anulaciones y ajustes se guardan como movimientos |
 
 Cada regla tiene su prueba en [`VentaTests`](src/test/java/com/tiagoshan/cajaclara/ventas/VentaTests.java).
 
@@ -34,7 +47,7 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=demo"
 
 Abre http://localhost:8080 para la interfaz web, o http://localhost:8080/swagger-ui.html para la API.
 
-El perfil `demo` crea productos de ejemplo y dos usuarios **solo para pruebas en tu equipo**:
+El perfil `demo` crea productos de ejemplo, un historial de ventas inventado para el panel y dos usuarios **solo para pruebas en tu equipo**:
 
 | Usuario | Contraseña | Puede |
 |---|---|---|
@@ -54,6 +67,9 @@ Sin el perfil `demo` no se crea ningún usuario; define `ADMIN_PASSWORD`, `CAJER
 | `POST`, `PUT`, `DELETE /api/productos` | Admin | Crea, edita y desactiva |
 | `POST /api/ventas` | Ambos | Registra una venta |
 | `GET /api/ventas` | Admin | Consulta las ventas |
+| `POST /api/ventas/{id}/anulacion` | Admin | Anula una venta |
+| `POST /api/productos/{id}/ajustes` | Admin | Suma o resta stock con un motivo |
+| `GET /api/productos/{id}/movimientos` | Admin | Historial de stock |
 
 ## Pruebas
 

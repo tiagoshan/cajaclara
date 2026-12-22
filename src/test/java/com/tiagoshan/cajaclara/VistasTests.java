@@ -55,6 +55,14 @@ class VistasTests {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
+    void elPanelEntregaUnPuntoPorDia() throws Exception {
+        mvc.perform(get("/panel/datos?dias=7")).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.dias.length()").value(7));
+    }
+
+    @Test
     void sinSesionVaAlLogin() throws Exception {
         mvc.perform(get("/caja")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/login")).andExpect(status().isOk()).andExpect(content().string(containsString("Bienvenido")));
@@ -69,7 +77,7 @@ class VistasTests {
     @WithMockUser(roles = "ADMIN")
     void elAdministradorVeTodasLasPantallas() throws Exception {
         for (String ruta : new String[] {"/caja", "/productos", "/productos/nuevo", "/ventas",
-                "/ventas?estado=anuladas&metodo=TARJETA"}) {
+                "/ventas?estado=anuladas&metodo=TARJETA", "/panel"}) {
             mvc.perform(get(ruta)).andExpect(status().isOk()).andExpect(content().string(containsString("CajaClara")));
         }
     }
@@ -86,6 +94,7 @@ class VistasTests {
     void elCajeroNoAdministra() throws Exception {
         mvc.perform(get("/caja")).andExpect(status().isOk());
         mvc.perform(get("/ventas")).andExpect(status().isForbidden());
+        mvc.perform(get("/panel/datos")).andExpect(status().isForbidden());
         mvc.perform(get("/productos/nuevo")).andExpect(status().isForbidden());
     }
 

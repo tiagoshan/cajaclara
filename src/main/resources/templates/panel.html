@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragmentos :: cabeza('Panel')}"></head>
+<body class="app-shell">
+  <header th:replace="~{fragmentos :: barra('panel')}"></header>
+
+  <main class="container">
+    <div class="page-head anim-rise">
+      <div>
+        <h1>Panel</h1>
+        <p>Cómo va la tienda. Las ventas anuladas no cuentan.</p>
+      </div>
+      <div id="rango" class="chips chips-compactas" role="group" aria-label="Periodo">
+        <button type="button" class="chip" data-dias="7">7 días</button>
+        <button type="button" class="chip is-on" data-dias="30">30 días</button>
+        <button type="button" class="chip" data-dias="90">90 días</button>
+      </div>
+    </div>
+
+    <div id="error-panel" class="alert alert-err" hidden>No se pudieron cargar los datos. Recarga la página.</div>
+
+    <div class="kpi-grid anim-stagger">
+      <div class="kpi"><div class="kpi-label">Vendido</div><div id="k-total" class="kpi-value money">–</div><div id="k-cambio" class="kpi-nota"></div></div>
+      <div class="kpi"><div class="kpi-label">Ventas</div><div id="k-ventas" class="kpi-value num">–</div></div>
+      <div class="kpi"><div class="kpi-label">Ticket promedio</div><div id="k-promedio" class="kpi-value money">–</div></div>
+      <div class="kpi"><div class="kpi-label">Unidades</div><div id="k-unidades" class="kpi-value num">–</div></div>
+    </div>
+
+    <section class="card grafica anim-rise">
+      <div class="grafica-titulo">
+        <h2 id="titulo-dias">Vendido por día</h2>
+        <div id="medida" class="chips chips-compactas" role="group" aria-label="Medida">
+          <button type="button" class="chip is-on" data-medida="total">Dinero</button>
+          <button type="button" class="chip" data-medida="cantidad">Número de ventas</button>
+        </div>
+      </div>
+      <div class="columnas-marco">
+        <div id="eje" class="eje num" aria-hidden="true"></div>
+        <div id="columnas" class="columnas"></div>
+        <div id="globo" class="globo" hidden></div>
+      </div>
+      <div id="eje-x" class="eje-x num" aria-hidden="true"></div>
+      <details class="tabla-datos">
+        <summary>Ver como tabla</summary>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Día</th><th class="align-right">Ventas</th><th class="align-right">Total</th></tr></thead>
+          <tbody id="tabla-dias"></tbody>
+        </table></div>
+      </details>
+    </section>
+
+    <div class="panel-grid">
+      <section class="card grafica anim-rise">
+        <h2>Productos más vendidos</h2>
+        <div id="top" class="barras"></div>
+      </section>
+      <section class="card grafica anim-rise">
+        <h2>Métodos de pago</h2>
+        <div id="metodos" class="barras"></div>
+      </section>
+      <section class="card grafica anim-rise">
+        <h2>Por reponer</h2>
+        <ul class="reponer">
+          <li th:each="p : ${porReponer}">
+            <a th:href="@{/productos/{id}/historial(id=${p.id})}" th:text="${p.nombre}">Producto</a>
+            <span class="badge" th:classappend="${p.stock == 0} ? 'badge-off' : 'badge-warn'"
+                  th:text="${p.stock == 0 ? 'Agotado' : 'Quedan ' + p.stock}">Quedan 1</span>
+          </li>
+          <li th:if="${#lists.isEmpty(porReponer)}">Todo el inventario está por encima de 5 unidades.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+  <script th:src="@{/js/panel.js}"></script>
+</body>
+</html>

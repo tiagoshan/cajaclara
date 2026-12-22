@@ -188,3 +188,41 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 @keyframes crecer { from { transform: scaleX(0); } }
 .acciones { white-space: nowrap; }
 .enlace { font-size: 0.82rem; color: var(--accent); }
+
+/* ---- Panel ---- */
+.kpi-nota { font-size: 0.78rem; color: var(--ink-muted); margin-top: 0.15rem; }
+.grafica { padding: 1.15rem 1.25rem; min-width: 0; }
+.grafica h2 { margin: 0 0 1rem; font-size: 1.05rem; }
+.grafica-titulo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-bottom: 1rem; }
+.grafica-titulo h2 { margin: 0; }
+.columnas-marco { position: relative; display: flex; gap: 0.6rem; height: 220px; }
+.eje { display: flex; flex-direction: column; justify-content: space-between; width: 46px; text-align: right; font-size: 0.72rem; color: var(--ink-muted); }
+.eje span { line-height: 0; }
+.columnas { flex: 1; display: flex; align-items: stretch; gap: 2px; border-bottom: 1px solid var(--line-strong);
+  background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 25%); }
+.columna { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.columna i { display: block; width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--accent);
+  transform-origin: bottom; animation: subir 0.6s var(--ease-out) both; }
+.columna:hover, .columna:focus-visible { background: var(--accent-soft); }
+.columna:hover i, .columna:focus-visible i { background: var(--accent-hover); }
+@keyframes subir { from { transform: scaleY(0); } }
+.globo { position: absolute; top: -0.5rem; display: flex; flex-direction: column; padding: 0.45rem 0.7rem; white-space: nowrap;
+  pointer-events: none; background: var(--ink); color: #fff; border-radius: var(--radius-sm); font-size: 0.8rem; box-shadow: var(--shadow-md); }
+.eje-x { display: flex; justify-content: space-between; margin: 0.35rem 0 0 calc(46px + 0.6rem); font-size: 0.72rem; color: var(--ink-muted); }
+.tabla-datos { margin-top: 0.9rem; font-size: 0.85rem; }
+.tabla-datos summary { cursor: pointer; color: var(--accent); }
+.tabla-datos .table-wrap { max-height: 260px; overflow: auto; }
+.panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.25rem; margin-top: 1.25rem; align-items: start; }
+.barras { display: grid; gap: 0.85rem; }
+.barra { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 0.75rem; font-size: 0.85rem; }
+.barra-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra-valor { color: var(--ink-muted); font-size: 0.78rem; }
+.riel { grid-column: 1 / -1; height: 8px; background: var(--surface-subtle); border-radius: 0 4px 4px 0; overflow: hidden; }
+.riel i { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; transform-origin: left; animation: crecer 0.6s var(--ease-out) both; }
+.reponer { list-style: none; margin: 0; padding: 0; }
+.reponer li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.55rem 0; border-bottom: 1px dashed var(--line); font-size: 0.88rem; }
+.reponer a { color: var(--ink); text-decoration: none; }
+.reponer a:hover { color: var(--accent); text-decoration: underline; }
+@media (max-width: 640px) { .nav a { padding: 0.45rem 0.45rem; font-size: 0.82rem; } .topbar { padding: 0 0.6rem; } .topbar-left { gap: 0.5rem; } }
+
+#bloque-efectivo { margin-top: 0.9rem; }

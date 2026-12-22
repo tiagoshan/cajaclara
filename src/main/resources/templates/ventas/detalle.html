@@ -27,8 +27,8 @@
         <div class="kpi-value money" th:text="'− ' + ${@dinero.formato(venta.subtotal.subtract(venta.total))}">0</div>
       </div>
       <div class="kpi" th:if="${venta.recibido != null}">
-        <div class="kpi-label" th:text="'Recibido ' + ${@dinero.formato(venta.recibido)}">Recibido</div>
-        <div class="kpi-value money" th:text="'Cambio ' + ${@dinero.formato(venta.cambio)}">0</div>
+        <div class="kpi-label" th:text="'Cambio de ' + ${@dinero.formato(venta.recibido)}">Cambio</div>
+        <div class="kpi-value money" th:text="${@dinero.formato(venta.cambio)}">0</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Método de pago</div>
