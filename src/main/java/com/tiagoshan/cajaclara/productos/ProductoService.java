@@ -1,0 +1,65 @@
+package com.tiagoshan.cajaclara.productos;
+
+import com.tiagoshan.cajaclara.comun.ConflictoException;
+import com.tiagoshan.cajaclara.comun.NoEncontradoException;
+import com.tiagoshan.cajaclara.comun.Pagina;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+public class ProductoService {
+
+    private final ProductoRepository productos;
+
+    public ProductoService(ProductoRepository productos) {
+        this.productos = productos;
+    }
+
+    @Transactional(readOnly = true)
+    public Pagina<ProductoRespuesta> listar(String q, Pageable pageable) {
+        return Pagina.de(productos.buscarActivos(q, pageable).map(ProductoRespuesta::de));
+    }
+
+    @Transactional(readOnly = true)
+    public ProductoRespuesta obtener(Long id) {
+        return ProductoRespuesta.de(buscar(id));
+    }
+
+    public ProductoRespuesta crear(ProductoPeticion datos) {
+        if (productos.existsByCodigo(datos.codigo())) {
+            throw codigoRepetido(datos.codigo());
+        }
+        Producto producto = new Producto(datos.codigo(), datos.nombre(), datos.precio(), datos.stock());
+        return ProductoRespuesta.de(productos.save(producto));
+    }
+
+    public ProductoRespuesta editar(Long id, ProductoPeticion datos) {
+        Producto producto = buscar(id);
+        if (productos.existsByCodigoAndIdNot(datos.codigo(), id)) {
+            throw codigoRepetido(datos.codigo());
+        }
+        producto.actualizar(datos.codigo(), datos.nombre(), datos.precio(), datos.stock());
+        if (Boolean.TRUE.equals(datos.activo())) {
+            producto.activar();
+        } else if (Boolean.FALSE.equals(datos.activo())) {
+            producto.desactivar();
+        }
+        return ProductoRespuesta.de(producto);
+    }
+
+    /** No se borra: se desactiva para conservar el historial de ventas. */
+    public void desactivar(Long id) {
+        buscar(id).desactivar();
+    }
+
+    private Producto buscar(Long id) {
+        return productos.findById(id)
+                .orElseThrow(() -> new NoEncontradoException("No existe el producto " + id));
+    }
+
+    private static ConflictoException codigoRepetido(String codigo) {
+        return new ConflictoException("Ya existe un producto con el código " + codigo);
+    }
+}
