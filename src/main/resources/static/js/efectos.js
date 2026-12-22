@@ -12,7 +12,9 @@ document.addEventListener('pointermove', e => {
 
 // Un "+1" viaja desde el producto hasta el tiquete.
 function volarAlTicket(origen) {
-  const destino = document.getElementById('ticket-lineas');
+  const barra = document.getElementById('barra-cobro');
+  const destino = barra && getComputedStyle(barra).display !== 'none'
+    ? barra : document.getElementById('ticket-lineas');
   if (sinMovimiento || !origen || !destino) return;
   const a = origen.getBoundingClientRect();
   const b = destino.getBoundingClientRect();

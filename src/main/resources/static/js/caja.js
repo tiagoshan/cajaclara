@@ -214,3 +214,23 @@ if (ultima) {
   mostrarEstado(ultima, true);
   sellarTicket();
 }
+
+// En pantallas angostas el ticket se abre como panel desde abajo.
+document.addEventListener('click', e => {
+  const boton = e.target.closest('[data-ticket]');
+  if (boton) document.body.classList.toggle('ticket-abierto', boton.dataset.ticket === 'abrir');
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.body.classList.remove('ticket-abierto');
+});
+
+// La barra inferior repite el total y las unidades del ticket.
+function pintarBarra() {
+  const unidades = [...document.querySelectorAll('#ticket-lineas .cantidad input')]
+    .reduce((suma, campo) => suma + Number(campo.value), 0);
+  document.getElementById('barra-unidades').textContent =
+    unidades ? unidades + (unidades === 1 ? ' unidad' : ' unidades') : 'Ticket vacío';
+  document.getElementById('barra-total').textContent = document.getElementById('ticket-total').textContent;
+}
+new MutationObserver(pintarBarra).observe(document.querySelector('.ticket'),
+  { childList: true, subtree: true, characterData: true });

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragmentos :: cabeza('Caja')}"></head>
-<body class="app-shell">
+<body class="app-shell vista-caja">
   <header th:replace="~{fragmentos :: barra('caja')}"></header>
 
   <main class="container">
@@ -46,13 +46,17 @@
       <aside class="card ticket">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <h2 style="margin: 0; font-size: 1.1rem;">Ticket actual</h2>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="limpiarTicket()">Limpiar</button>
+          <div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="limpiarTicket()">Limpiar</button>
+            <button type="button" class="btn btn-ghost btn-sm solo-movil" data-ticket="cerrar">Cerrar</button>
+          </div>
         </div>
 
         <div id="ticket-lineas" class="ticket-lines">
           <p class="auth-sub" style="margin: 1rem 0; text-align: center;">Aún no hay artículos en el ticket.</p>
         </div>
 
+        <div class="ticket-opciones">
         <div class="field">
           <label for="metodo-pago">Método de pago</label>
           <select id="metodo-pago" class="select">
@@ -70,6 +74,8 @@
             <button type="button" class="chip" data-descuento="10">10 %</button>
             <button type="button" class="chip" data-descuento="15">15 %</button>
           </div>
+        </div>
+
         </div>
 
         <div class="resumen">
@@ -102,6 +108,12 @@
       </aside>
     </div>
   </main>
+
+  <button type="button" id="barra-cobro" class="barra-cobro" data-ticket="abrir">
+    <span id="barra-unidades">Ticket vacío</span>
+    <strong id="barra-total" class="money">$ 0</strong>
+    <span>Cobrar ▲</span>
+  </button>
 
   <script th:src="@{/js/efectos.js}"></script>
   <script th:src="@{/js/caja.js}"></script>

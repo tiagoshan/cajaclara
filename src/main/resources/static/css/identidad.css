@@ -226,3 +226,54 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 @media (max-width: 640px) { .nav a { padding: 0.45rem 0.45rem; font-size: 0.82rem; } .topbar { padding: 0 0.6rem; } .topbar-left { gap: 0.5rem; } }
 
 #bloque-efectivo { margin-top: 0.9rem; }
+
+/* ---- Caja: el cobro siempre a la vista ---- */
+.barra-cobro, .solo-movil { display: none; }
+.vista-caja .ticket-opciones { display: grid; grid-template-columns: 1fr 1.25fr; gap: 0.9rem; margin-top: 0.6rem; }
+.vista-caja .ticket .field { margin-bottom: 0; gap: 0.25rem; }
+.vista-caja .ticket .chips-compactas { gap: 0.3rem; padding-top: 0; }
+.vista-caja .ticket .chip { padding-inline: 0.6rem; }
+.vista-caja .ticket .input, .vista-caja .ticket .select { padding-block: 0.45rem; }
+.vista-caja .ticket .resumen { margin-top: 0.45rem; row-gap: 0; }
+.vista-caja #bloque-efectivo { margin-top: 0.4rem; }
+.vista-caja #billetes { margin-top: 0.1rem; }
+.vista-caja #btn-cobrar { margin-top: 0.6rem !important; }
+.vista-caja #estado-cobro:empty { margin: 0 !important; }
+
+@media (min-width: 921px) {
+  .vista-caja { height: 100dvh; }
+  .vista-caja .topbar { flex: none; }
+  .vista-caja .container { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-block: 0.75rem 1rem; }
+  .vista-caja .page-head { margin-bottom: 0.6rem; align-items: center; }
+  .vista-caja .page-head h1 { font-size: 1.45rem; }
+  .vista-caja .page-head p { display: none; }
+  .vista-caja .page-head .kpi { display: flex; align-items: baseline; gap: 0.75rem; padding-block: 0.35rem !important; }
+  .vista-caja .page-head .kpi-value { margin: 0; font-size: 1.15rem; }
+  .vista-caja .pos-grid { flex: 1; min-height: 520px; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .vista-caja .pos-grid > section { display: flex; flex-direction: column; min-height: 0; }
+  .vista-caja .product-grid { flex: 1; min-height: 0; overflow-y: auto; align-content: start; }
+  .vista-caja .ticket { position: relative; top: auto; display: flex; flex-direction: column; min-height: 0;
+    margin-bottom: 9px; padding-block: 0.9rem; }
+  .vista-caja .ticket > * { flex: none; }
+  .vista-caja .ticket > #ticket-lineas { flex: 1 1 0; min-height: 56px; max-height: none; overflow-y: auto; margin-block: 0.5rem 0; }
+}
+
+@media (max-width: 920px) {
+  .vista-caja .container { padding-bottom: 6rem; }
+  .vista-caja .solo-movil { display: inline-flex; }
+  .barra-cobro { display: flex; position: fixed; z-index: 35; left: 0.75rem; right: 0.75rem; bottom: 0.75rem; align-items: center;
+    justify-content: space-between; gap: 0.75rem; padding: 0.85rem 1.1rem; font: inherit; color: #fff; cursor: pointer;
+    background: var(--accent); border: 0; border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+  .barra-cobro strong { font-size: 1.2rem; }
+  .vista-caja .ticket { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; max-height: 92dvh; overflow-y: auto; margin: 0;
+    animation: none; transform: translateY(105%); visibility: hidden; box-shadow: 0 -12px 40px rgba(22, 27, 24, 0.22);
+    transition: transform 320ms var(--ease-out), visibility 320ms; }
+  .vista-caja .ticket::after { display: none; }
+  .ticket-abierto .ticket { transform: translateY(0); visibility: visible; }
+}
+@media (max-width: 420px) { .vista-caja .ticket-opciones { grid-template-columns: 1fr; gap: 0.5rem; } }
+.vista-caja .ticket .ticket-line { padding-block: 0.35rem; }
+.vista-caja .ticket .total-row { margin-top: 0.35rem; padding-top: 0.35rem; }
+@media (max-width: 920px) {
+  .vista-caja .ticket #btn-cobrar { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 0.6rem var(--surface); }
+}
