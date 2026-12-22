@@ -1,0 +1,141 @@
+/* Capa visual sobre estilos.css: tipografía, textura, el tiquete y las animaciones.
+   Usa las mismas variables de color. */
+:root {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: "Figtree", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+html, body { font-family: var(--font-body); }
+body { background-image: radial-gradient(rgba(20, 83, 59, 0.09) 1px, transparent 1.2px); background-size: 22px 22px; }
+h1, h2, .brand, .auth-mark, .kpi-value { font-family: var(--font-display); }
+.money, .num, .prod-sku { font-family: var(--font-mono); letter-spacing: -0.02em; }
+button, input, select { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Transición suave al cambiar de página (navegadores que lo soportan) */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+.topbar { view-transition-name: barra; }
+.nav a.is-active { view-transition-name: pestana; }
+
+.nav a::after {
+  content: ""; position: absolute; left: 0.75rem; right: 0.75rem; bottom: 3px; height: 2px;
+  background: var(--accent); transform: scaleX(0); transform-origin: left;
+  transition: transform 260ms var(--ease-out);
+}
+.nav a:hover::after { transform: scaleX(1); }
+.nav a.is-active::after { display: none; }
+
+.page-head h1 { font-size: clamp(1.8rem, 3vw, 2.3rem); }
+
+/* Botón principal: un brillo lo recorre al pasar el cursor */
+.btn-primary { position: relative; overflow: hidden; }
+.btn-primary::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+  transform: translateX(-100%);
+}
+.btn-primary:hover::after { transform: translateX(100%); transition: transform 650ms var(--ease-out); }
+
+/* Catálogo: la luz sigue el cursor (--x y --y las pone efectos.js) */
+.prod-tile {
+  animation: riseIn 0.4s var(--ease-out) backwards;
+}
+@media (hover: hover) {
+  .prod-tile:hover:not(:disabled) {
+    background: radial-gradient(180px circle at var(--x, 50%) var(--y, 50%), var(--accent-soft), transparent 70%), var(--surface);
+  }
+}
+.prod-tile:nth-child(2) { animation-delay: 40ms; }
+.prod-tile:nth-child(3) { animation-delay: 80ms; }
+.prod-tile:nth-child(4) { animation-delay: 120ms; }
+.prod-tile:nth-child(5) { animation-delay: 160ms; }
+.prod-tile:nth-child(n+6) { animation-delay: 200ms; }
+.prod-name { font-size: 1rem; margin-top: 0.2rem; }
+.sin-resultados { grid-column: 1 / -1; text-align: center; color: var(--ink-muted); padding: 2rem 0; }
+
+/* El panel de venta es un tiquete de papel */
+.ticket { border-radius: var(--radius-md) var(--radius-md) 0 0; border-bottom: 0; margin-bottom: 12px; }
+.ticket::after {
+  content: ""; position: absolute; left: -1px; right: -1px; top: 100%; height: 9px;
+  background:
+    linear-gradient(135deg, var(--surface) 50%, transparent 50%) 0 0 / 14px 100%,
+    linear-gradient(225deg, var(--surface) 50%, transparent 50%) 0 0 / 14px 100%;
+  filter: drop-shadow(0 2px 1px rgba(22, 27, 24, 0.09));
+}
+.ticket-lines { gap: 0; border-top: 1px dashed var(--line-strong); }
+.ticket-line { background: none; border-radius: 0; border-bottom: 1px dashed var(--line); padding: 0.65rem 0; animation: none; }
+.ticket-line.es-nueva { animation: imprimir 420ms var(--ease-out); }
+@keyframes imprimir {
+  from { opacity: 0; transform: translateY(-8px); background: var(--accent-soft); }
+  60% { opacity: 1; background: var(--accent-soft); }
+  to { transform: none; }
+}
+#ticket-total { font-size: 1.7rem; color: var(--accent); }
+#ticket-total.salta { animation: salta 320ms var(--ease-out); }
+@keyframes salta { 40% { transform: scale(1.09); } }
+
+.vuela {
+  position: fixed; z-index: 50; pointer-events: none; width: 30px; height: 30px; margin: -15px;
+  display: grid; place-items: center; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700;
+}
+
+.sello {
+  position: absolute; top: 38%; left: 50%; z-index: 5; pointer-events: none;
+  padding: 0.35rem 1.4rem; border: 4px double var(--accent); border-radius: var(--radius-sm);
+  color: var(--accent); font: 800 2rem var(--font-display); letter-spacing: 0.12em;
+  background: rgba(255, 255, 255, 0.9);
+  animation: sellar 2.2s var(--ease-out) forwards;
+}
+@keyframes sellar {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-9deg) scale(2); }
+  14%, 80% { opacity: 1; transform: translate(-50%, -50%) rotate(-9deg) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(-9deg) scale(1); }
+}
+
+/* Tablas: filas en cascada y marca verde al pasar el cursor */
+tbody tr:nth-child(2) { animation-delay: 45ms; }
+tbody tr:nth-child(3) { animation-delay: 90ms; }
+tbody tr:nth-child(4) { animation-delay: 135ms; }
+tbody tr:nth-child(5) { animation-delay: 180ms; }
+tbody tr:nth-child(n+6) { animation-delay: 225ms; }
+tbody td:first-child { box-shadow: inset 0 0 0 var(--accent); transition: box-shadow 200ms var(--ease-out); }
+tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+
+/* Inicio de sesión: cuadrícula tenue y un tiquete que se imprime */
+.auth-brand { position: relative; isolation: isolate; overflow: hidden; }
+.auth-brand::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background:
+    linear-gradient(rgba(243, 247, 244, 0.06) 1px, transparent 1px) 0 0 / 100% 34px,
+    linear-gradient(90deg, rgba(243, 247, 244, 0.06) 1px, transparent 1px) 0 0 / 34px 100%;
+  -webkit-mask-image: radial-gradient(circle at 75% 80%, #000, transparent 70%);
+  mask-image: radial-gradient(circle at 75% 80%, #000, transparent 70%);
+}
+.recibo {
+  align-self: flex-end; width: min(290px, 100%); padding: 1.1rem 1.2rem 1.2rem;
+  background: var(--surface); color: var(--ink); font: 0.8rem/2 var(--font-mono);
+  transform: rotate(-3deg);
+  animation: desenrollar 1.3s 0.35s steps(14) backwards;
+}
+.recibo p { display: flex; justify-content: space-between; margin: 0; }
+.recibo .recibo-total { border-top: 1px dashed var(--line-strong); margin-top: 0.4rem; padding-top: 0.4rem; font-weight: 600; color: var(--accent); }
+@keyframes desenrollar { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+
+@media (max-height: 640px) { .recibo { display: none; } }
+@media (max-width: 920px) { .ticket { position: relative; } }
+@media (max-width: 640px) {
+  .topbar { padding: 0 0.75rem; gap: 0.5rem; }
+  .topbar-left { gap: 0.5rem; }
+  .brand span:last-child, .user-pill { display: none; }
+  .nav a { padding: 0.45rem 0.5rem; }
+  .container { padding: 1.25rem 0.75rem 2.5rem; }
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0.7rem; gap: 0.6rem; }
+  .prod-foot { flex-wrap: wrap; gap: 0.35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-delay: 0ms !important; }
+  .sello { display: none; }
+}

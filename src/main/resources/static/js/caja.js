@@ -13,7 +13,8 @@ function agregarProductoDesdeBoton(boton) {
   linea.cantidad++;
   ticket.set(d.id, linea);
   mostrarEstado('');
-  pintarTicket();
+  pintarTicket(d.id);
+  volarAlTicket(boton);
 }
 
 function quitarUno(id) {
@@ -36,13 +37,13 @@ function crear(etiqueta, texto, clase) {
   return e;
 }
 
-function pintarTicket() {
+function pintarTicket(idNuevo) {
   const contenedor = document.getElementById('ticket-lineas');
   contenedor.replaceChildren();
   let total = 0;
   ticket.forEach((linea, id) => {
     total += linea.precio * linea.cantidad;
-    const fila = crear('div', '', 'ticket-line');
+    const fila = crear('div', '', id === idNuevo ? 'ticket-line es-nueva' : 'ticket-line');
     fila.append(crear('span', linea.cantidad + ' × ' + linea.nombre),
                 crear('span', formato.format(linea.precio * linea.cantidad), 'money'));
     const quitar = crear('button', '−', 'btn btn-danger-soft btn-sm');
@@ -55,7 +56,11 @@ function pintarTicket() {
   if (ticket.size === 0) {
     contenedor.append(crear('p', 'Aún no hay artículos en el ticket.', 'auth-sub'));
   }
-  document.getElementById('ticket-total').textContent = formato.format(total);
+  const marcador = document.getElementById('ticket-total');
+  marcador.textContent = formato.format(total);
+  marcador.classList.remove('salta');
+  void marcador.offsetWidth; // reinicia la animación
+  marcador.classList.add('salta');
 }
 
 function mostrarEstado(mensaje, ok) {
@@ -106,6 +111,11 @@ buscador.addEventListener('input', () => {
     const texto = (t.dataset.nombre + ' ' + t.dataset.sku).toLowerCase();
     t.style.display = texto.includes(q) ? '' : 'none';
   });
+  const catalogo = document.getElementById('catalogo-productos');
+  catalogo.querySelector('.sin-resultados')?.remove();
+  if (![...catalogo.querySelectorAll('.prod-tile')].some(t => t.style.display !== 'none')) {
+    catalogo.append(crear('p', 'Ningún producto coincide con "' + buscador.value.trim() + '".', 'sin-resultados'));
+  }
 });
 
 document.addEventListener('keydown', e => {
@@ -119,4 +129,5 @@ const ultima = sessionStorage.getItem('ultimaVenta');
 if (ultima) {
   sessionStorage.removeItem('ultimaVenta');
   mostrarEstado(ultima, true);
+  sellarTicket();
 }
