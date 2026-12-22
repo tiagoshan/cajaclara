@@ -19,12 +19,24 @@ async function imprimirRecibo(id, avisar, automatico = false) {
 }
 
 function imprimirConElNavegador(id) {
+  const marco = nuevoMarco();
+  marco.src = '/recibos/' + Number(id);
+  document.body.append(marco);
+}
+
+// Para lo que no está guardado (una cotización): se imprime la página que devolvió el servidor.
+function imprimirPagina(html) {
+  const marco = nuevoMarco();
+  marco.srcdoc = html;
+  document.body.append(marco);
+}
+
+function nuevoMarco() {
   document.getElementById('marco-recibo')?.remove();
   const marco = document.createElement('iframe');
   marco.id = 'marco-recibo';
   marco.title = 'Recibo para imprimir';
   marco.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden';
   marco.onload = () => marco.contentWindow.print();
-  marco.src = '/recibos/' + Number(id);
-  document.body.append(marco);
+  return marco;
 }

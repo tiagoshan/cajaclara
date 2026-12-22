@@ -5,6 +5,8 @@ import com.tiagoshan.cajaclara.pos.Ajustes;
 import com.tiagoshan.cajaclara.pos.PuntoDeVentaService;
 import com.tiagoshan.cajaclara.pos.TicketEscPos;
 import com.tiagoshan.cajaclara.ventas.MetodoPago;
+import com.tiagoshan.cajaclara.ventas.VentaPeticion;
+import jakarta.validation.Valid;
 import com.tiagoshan.cajaclara.ventas.VentaRespuesta;
 import com.tiagoshan.cajaclara.ventas.VentaService;
 import org.springframework.security.access.AccessDeniedException;
@@ -14,6 +16,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
@@ -66,6 +69,29 @@ public class ReciboController {
         }
     }
 
+    @PostMapping("/caja/cotizacion")
+    public String cotizacion(@Valid @RequestBody VentaPeticion peticion, Authentication sesion, Model model) {
+        model.addAttribute("venta", VentaVista.de(ventas.cotizar(sesion.getName(), peticion)));
+        model.addAttribute("negocio", comercio.actual());
+        model.addAttribute("columnas", pos.ajustes().columnas());
+        return "recibo";
+    }
+
+    @PostMapping("/caja/cotizacion/pos")
+    @ResponseBody
+    public Resultado imprimirCotizacion(@Valid @RequestBody VentaPeticion peticion, Authentication sesion) {
+        VentaRespuesta cotizacion = ventas.cotizar(sesion.getName(), peticion);
+        if (pos.enUso().isEmpty()) {
+            return new Resultado(false, true, null);
+        }
+        try {
+            pos.enviar(ticket(cotizacion, pos.ajustes().columnas(), false));
+            return new Resultado(true, false, "Cotización enviada a la impresora.");
+        } catch (ConflictoException e) {
+            return new Resultado(false, false, e.getMessage());
+        }
+    }
+
     private VentaRespuesta ventaVisible(Long id, Authentication sesion) {
         VentaRespuesta venta = ventas.obtener(id);
         boolean admin = sesion.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
@@ -85,7 +111,7 @@ public class ReciboController {
         t.negrita(true).centrado(negocio.nombre()).negrita(false)
                 .centrado("NIT " + negocio.nit()).centrado(negocio.direccion()).centrado("Tel. " + negocio.telefono())
                 .separador()
-                .linea("Factura " + v.factura()).linea(v.fecha())
+                .linea(v.factura() == null ? "COTIZACIÓN" : "Factura " + v.factura()).linea(v.fecha())
                 .linea("Cliente: " + (v.clienteNombre() == null ? "Consumidor final" : v.clienteNombre()));
         if (v.clienteDocumento() != null) {
             t.linea("Documento: " + v.clienteDocumento());
@@ -101,7 +127,12 @@ public class ReciboController {
         if (v.descuento() > 0) {
             t.fila("Descuento " + v.descuento() + " %", "-" + dinero.formato(v.subtotal().subtract(v.total())));
         }
-        t.negrita(true).fila("TOTAL", dinero.formato(v.total())).negrita(false).fila("Pago", v.metodoPago().name());
+        t.negrita(true).fila("TOTAL", dinero.formato(v.total())).negrita(false);
+        if (v.factura() == null) {
+            return t.separador().centrado("Cotización, no es una factura")
+                    .centrado("Precios sujetos a cambio").cortar().bytes();
+        }
+        t.fila("Pago", v.metodoPago().name());
         if (v.recibido() != null) {
             t.fila("Recibido", dinero.formato(v.recibido())).fila("Cambio", dinero.formato(v.cambio()));
         }

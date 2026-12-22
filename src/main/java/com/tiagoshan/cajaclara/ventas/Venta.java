@@ -78,12 +78,17 @@ public class Venta {
 
     public void facturar(long consecutivo, String nombre, String documento) {
         numero = consecutivo;
+        paraCliente(nombre, documento);
+    }
+
+    void paraCliente(String nombre, String documento) {
         clienteNombre = nombre;
         clienteDocumento = documento;
     }
 
     public String factura() {
-        return "FAC-%06d".formatted(numero);
+        // una cotización no gasta consecutivo
+        return numero == null ? null : "FAC-%06d".formatted(numero);
     }
 
     public String getClienteNombre() { return clienteNombre; }

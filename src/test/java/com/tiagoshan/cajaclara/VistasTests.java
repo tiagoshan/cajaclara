@@ -120,4 +120,13 @@ class VistasTests {
         mvc.perform(post("/caja/ventas").with(csrf()).contentType("application/json").content("{}"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void laCotizacionSaleComoTalYNoComoFactura() throws Exception {
+        String cuerpo = "{\"lineas\":[{\"productoId\":" + productos.findAll().get(0).getId() + ",\"cantidad\":2}]}";
+        mvc.perform(post("/caja/cotizacion").with(csrf()).contentType("application/json").content(cuerpo))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("COTIZACIÓN")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Factura FAC"))));
+    }
 }

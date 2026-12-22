@@ -220,6 +220,51 @@ function mostrarEstado(mensaje, ok) {
   if (mensaje) estado.append(crear('div', mensaje, 'alert ' + (ok ? 'alert-ok' : 'alert-err')));
 }
 
+// Lo que el servidor necesita para cobrar o cotizar este ticket.
+function datosDelTicket() {
+  return {
+    metodoPago: document.getElementById('metodo-pago').value,
+    descuento: descuento,
+    clienteNombre: document.getElementById('cliente-nombre').value,
+    clienteDocumento: document.getElementById('cliente-documento').value,
+    recibido: recibido.value === '' ? null : Number(recibido.value),
+    lineas: [...ticket.values()].map(l => ({
+      productoId: Number(l.productoId),
+      cantidad: l.cantidad,
+      nombre: esOtro(l) ? l.nombre : null,
+      precio: l.precio !== l.lista ? l.precio : null
+    }))
+  };
+}
+
+// Imprime el ticket como cotización: no cobra, no descuenta stock y el ticket se queda como está.
+async function cotizar() {
+  if (ticket.size === 0) {
+    mostrarEstado('Agrega al menos un producto.', false);
+    return;
+  }
+  const pedir = ruta => fetch(ruta, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('input[name="_csrf"]').value },
+    body: JSON.stringify({ ...datosDelTicket(), recibido: null })
+  });
+  try {
+    const respuesta = await pedir('/caja/cotizacion/pos');
+    const resultado = await respuesta.json().catch(() => ({}));
+    if (!respuesta.ok) {
+      mostrarEstado(resultado.detail || 'No se pudo cotizar. Recarga la página.', false);
+    } else if (resultado.sinImpresora) {
+      const pagina = await pedir('/caja/cotizacion');
+      if (!pagina.ok) return mostrarEstado('No se pudo cotizar. Recarga la página.', false);
+      imprimirPagina(await pagina.text());
+    } else {
+      mostrarEstado(resultado.mensaje, resultado.impreso);
+    }
+  } catch (e) {
+    mostrarEstado('No hay conexión con el servidor.', false);
+  }
+}
+
 async function confirmarVenta() {
   if (ticket.size === 0) {
     mostrarEstado('Agrega al menos un producto.', false);
@@ -235,19 +280,7 @@ async function confirmarVenta() {
         // token CSRF que Thymeleaf ya puso en el formulario de "Salir"
         'X-CSRF-TOKEN': document.querySelector('input[name="_csrf"]').value
       },
-      body: JSON.stringify({
-        metodoPago: document.getElementById('metodo-pago').value,
-        descuento: descuento,
-        clienteNombre: document.getElementById('cliente-nombre').value,
-        clienteDocumento: document.getElementById('cliente-documento').value,
-        recibido: recibido.value === '' ? null : Number(recibido.value),
-        lineas: [...ticket.values()].map(l => ({
-          productoId: Number(l.productoId),
-          cantidad: l.cantidad,
-          nombre: esOtro(l) ? l.nombre : null,
-          precio: l.precio !== l.lista ? l.precio : null
-        }))
-      })
+      body: JSON.stringify(datosDelTicket())
     });
     const cuerpo = await respuesta.json().catch(() => ({}));
     if (!respuesta.ok) {

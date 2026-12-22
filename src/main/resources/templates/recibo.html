@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragmentos :: cabeza('Recibo ' + ${venta.factura})}"></head>
+<head th:replace="~{fragmentos :: cabeza(${venta.factura == null ? 'Cotización' : 'Recibo ' + venta.factura})}"></head>
 <body class="vista-recibo" th:attr="data-ancho-papel=${columnas == 32 ? '58' : '80'}">
   <nav class="recibo-acciones" aria-label="Opciones de impresión">
     <div class="chips">
@@ -21,7 +21,7 @@
       <div th:text="'Tel. ' + ${negocio.telefono}">Teléfono</div>
     </header>
     <hr>
-    <div class="papel-fila"><span th:text="'Factura ' + ${venta.factura}">Factura</span><span th:text="${venta.fecha}">Fecha</span></div>
+    <div class="papel-fila"><span th:text="${venta.factura == null ? 'COTIZACIÓN' : 'Factura ' + venta.factura}">Factura</span><span th:text="${venta.fecha}">Fecha</span></div>
     <div th:text="'Cliente: ' + (${venta.clienteNombre} ?: 'Consumidor final')">Cliente</div>
     <div th:if="${venta.clienteDocumento != null}" th:text="'Documento: ' + ${venta.clienteDocumento}">Documento</div>
     <div th:text="'Atendió: ' + ${venta.cajero}">Cajero</div>
@@ -41,15 +41,18 @@
       <span th:text="'-' + ${@dinero.formato(venta.subtotal.subtract(venta.total))}">$ 0</span>
     </div>
     <div class="papel-fila papel-total"><span>TOTAL</span><span th:text="${@dinero.formato(venta.total)}">$ 0</span></div>
-    <div class="papel-fila"><span>Pago</span><span th:text="${venta.metodoPago}">EFECTIVO</span></div>
+    <div class="papel-fila" th:if="${venta.factura != null}"><span>Pago</span><span th:text="${venta.metodoPago}">EFECTIVO</span></div>
     <th:block th:if="${venta.recibido != null}">
       <div class="papel-fila"><span>Recibido</span><span th:text="${@dinero.formato(venta.recibido)}">$ 0</span></div>
       <div class="papel-fila"><span>Cambio</span><span th:text="${@dinero.formato(venta.cambio)}">$ 0</span></div>
     </th:block>
     <hr>
     <footer class="papel-centro">
-      <div>Gracias por su compra</div>
-      <small>Este comprobante no es una factura electrónica.</small>
+      <th:block th:if="${venta.factura != null}">
+        <div>Gracias por su compra</div>
+        <small>Este comprobante no es una factura electrónica.</small>
+      </th:block>
+      <small th:if="${venta.factura == null}">Cotización, no es una factura. Precios sujetos a cambio.</small>
     </footer>
   </article>
   <script th:src="@{/js/recibo.js}"></script>

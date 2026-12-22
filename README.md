@@ -8,7 +8,7 @@ Sistema de inventario y caja para una tienda pequeña. El administrador gestiona
 
 | Sección | Opciones |
 |---|---|
-| **Caja** | Animaciones al borrar un artículo o el ticket, cambiar nombre o precio en una sola factura, ventas en espera, filtro por categoría, cantidades editables, descuento, cálculo del cambio y recibo para impresora térmica, datos del cliente y lector de códigos |
+| **Caja** | Imprimir cotización, animaciones al borrar un artículo o el ticket, cambiar nombre o precio en una sola factura, ventas en espera, filtro por categoría, cantidades editables, descuento, cálculo del cambio y recibo para impresora térmica, datos del cliente y lector de códigos |
 | **Ventas** | Filtros por fecha, método y estado; anulación con devolución del stock; exportación a CSV |
 | **Productos** | Precio de compra y margen, búsqueda, filtros, orden por columna, ajuste de stock e historial de movimientos |
 | **Configuración** | Datos del comercio, elección de la impresora, prueba de impresión y cajón |
@@ -29,6 +29,7 @@ Java 17 · Spring Boot · Spring Security (JWT) · Spring Data JPA · Thymeleaf 
 | Regla | Cómo se cumple |
 |---|---|
 | No se vende más de lo que hay | La venta se rechaza con `409 Conflict` |
+| Cotizar no es vender | No guarda la venta, no descuenta stock ni gasta número de factura |
 | Con otro nombre es otro artículo | No descuenta stock del producto base, ni lo devuelve al anular |
 | Un cambio en caja no toca el catálogo | La línea guarda el nombre y precio cobrados, y el detalle muestra los originales |
 | Una venta es todo o nada | Toda la venta ocurre en una transacción |

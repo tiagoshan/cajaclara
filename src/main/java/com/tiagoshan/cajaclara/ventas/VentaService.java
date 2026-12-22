@@ -51,25 +51,9 @@ public class VentaService {
         Usuario cajero = usuarios.findByNombre(nombreCajero)
                 .orElseThrow(() -> new NoEncontradoException("No existe el usuario " + nombreCajero));
 
-        Map<Long, Producto> bloqueados = productos.bloquearParaVenta(
-                        new TreeSet<>(peticion.lineas().stream().map(VentaPeticion.Linea::productoId).toList())).stream()
-                .collect(Collectors.toMap(Producto::getId, Function.identity()));
-
-        // Las líneas iguales se juntan; un nombre o precio distinto las mantiene aparte.
-        Map<Renglon, Integer> renglones = new LinkedHashMap<>();
-        for (VentaPeticion.Linea linea : peticion.lineas()) {
-            Producto producto = bloqueados.get(linea.productoId());
-            if (producto == null) {
-                throw new NoEncontradoException("No existe el producto " + linea.productoId());
-            }
-            if (!producto.isActivo()) {
-                throw new ConflictoException("El producto " + producto.getNombre() + " está desactivado");
-            }
-            String nombre = producto.getNombre().equalsIgnoreCase(linea.nombre()) ? null : linea.nombre();
-            BigDecimal precio = linea.precio() == null || linea.precio().compareTo(producto.getPrecio()) == 0
-                    ? null : linea.precio().setScale(2);
-            renglones.merge(new Renglon(producto.getId(), nombre, precio), linea.cantidad(), Integer::sum);
-        }
+        Map<Long, Producto> bloqueados = porId(productos.bloquearParaVenta(
+                new TreeSet<>(peticion.lineas().stream().map(VentaPeticion.Linea::productoId).toList())));
+        Map<Renglon, Integer> renglones = renglones(peticion, bloqueados);
 
         Venta venta = new Venta(cajero, peticion.metodoPago());
         Map<Long, Integer> salidas = new TreeMap<>();
@@ -87,6 +71,45 @@ public class VentaService {
         salidas.forEach((id, cantidad) -> movimientos.save(new Movimiento(bloqueados.get(id),
                 TipoMovimiento.VENTA, -cantidad, nombreCajero, "Venta " + venta.factura())));
         return VentaRespuesta.de(venta);
+    }
+
+    /** Los mismos precios y totales de una venta, pero no se guarda nada ni se mueve el stock. */
+    @Transactional(readOnly = true)
+    public VentaRespuesta cotizar(String nombreCajero, VentaPeticion peticion) {
+        Usuario cajero = usuarios.findByNombre(nombreCajero)
+                .orElseThrow(() -> new NoEncontradoException("No existe el usuario " + nombreCajero));
+        Map<Long, Producto> disponibles = porId(productos.findAllById(
+                peticion.lineas().stream().map(VentaPeticion.Linea::productoId).toList()));
+
+        Venta cotizacion = new Venta(cajero, peticion.metodoPago());
+        renglones(peticion, disponibles).forEach((renglon, cantidad) -> cotizacion.agregar(
+                disponibles.get(renglon.productoId()), cantidad, renglon.nombre(), renglon.precio()));
+        cotizacion.cerrar(peticion.descuento(), null);
+        cotizacion.paraCliente(peticion.clienteNombre(), peticion.clienteDocumento());
+        return VentaRespuesta.de(cotizacion);
+    }
+
+    private static Map<Long, Producto> porId(List<Producto> lista) {
+        return lista.stream().collect(Collectors.toMap(Producto::getId, Function.identity()));
+    }
+
+    /** Las líneas iguales se juntan; un nombre o precio distinto las mantiene aparte. */
+    private static Map<Renglon, Integer> renglones(VentaPeticion peticion, Map<Long, Producto> disponibles) {
+        Map<Renglon, Integer> renglones = new LinkedHashMap<>();
+        for (VentaPeticion.Linea linea : peticion.lineas()) {
+            Producto producto = disponibles.get(linea.productoId());
+            if (producto == null) {
+                throw new NoEncontradoException("No existe el producto " + linea.productoId());
+            }
+            if (!producto.isActivo()) {
+                throw new ConflictoException("El producto " + producto.getNombre() + " está desactivado");
+            }
+            String nombre = producto.getNombre().equalsIgnoreCase(linea.nombre()) ? null : linea.nombre();
+            BigDecimal precio = linea.precio() == null || linea.precio().compareTo(producto.getPrecio()) == 0
+                    ? null : linea.precio().setScale(2);
+            renglones.merge(new Renglon(producto.getId(), nombre, precio), linea.cantidad(), Integer::sum);
+        }
+        return renglones;
     }
 
     private record Renglon(Long productoId, String nombre, BigDecimal precio) {

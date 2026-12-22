@@ -264,4 +264,18 @@ class VentaTests {
         assertThat(venta.total()).isEqualByComparingTo("1600");
         assertThat(venta.lineas().get(0).precioLista()).isEqualByComparingTo("1000");
     }
+
+    @Test
+    void cotizarNoGuardaNiDescuentaStock() {
+        Producto p = producto("COT-1", 5);
+        long antes = numero(servicio.registrar(CAJERO, new VentaPeticion(List.of(linea(p, 1)))));
+
+        VentaRespuesta cotizacion = servicio.cotizar(CAJERO, new VentaPeticion(List.of(linea(p, 3))));
+
+        assertThat(cotizacion.id()).isNull();
+        assertThat(cotizacion.factura()).isNull();
+        assertThat(cotizacion.total()).isEqualByComparingTo("3000");
+        assertThat(stockDe(p)).isEqualTo(4);
+        assertThat(numero(servicio.registrar(CAJERO, new VentaPeticion(List.of(linea(p, 1)))))).isEqualTo(antes + 1);
+    }
 }
