@@ -15,3 +15,13 @@ function usarAncho(ancho) {
 chipsAncho.forEach(c => c.addEventListener('click', () => usarAncho(c.dataset.ancho)));
 document.getElementById('imprimir').addEventListener('click', () => window.print());
 usarAncho(localStorage.getItem('anchoRecibo') === '58' ? '58' : '80');
+
+document.getElementById('imprimir-pos').addEventListener('click', async e => {
+  const estado = document.getElementById('estado-pos');
+  const respuesta = await fetch('/recibos/' + e.target.dataset.id + '/pos', {
+    method: 'POST',
+    headers: { 'X-CSRF-TOKEN': document.querySelector('input[name="_csrf"]').value }
+  });
+  const resultado = await respuesta.json().catch(() => ({}));
+  estado.textContent = resultado.mensaje || 'No se pudo imprimir.';
+});

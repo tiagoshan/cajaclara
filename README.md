@@ -8,9 +8,10 @@ Sistema de inventario y caja para una tienda pequeña. El administrador gestiona
 
 | Sección | Opciones |
 |---|---|
-| **Caja** | Filtro por categoría, cantidades editables, descuento, cálculo del cambio y recibo para impresora térmica y datos del cliente |
+| **Caja** | Filtro por categoría, cantidades editables, descuento, cálculo del cambio y recibo para impresora térmica, datos del cliente y lector de códigos |
 | **Ventas** | Filtros por fecha, método y estado; anulación con devolución del stock; exportación a CSV |
 | **Productos** | Búsqueda, filtros, orden por columna, ajuste de stock e historial de movimientos |
+| **Dispositivos** | Detección de la impresora térmica, prueba de impresión y apertura del cajón |
 | **Panel** | Ventas por día, productos más vendidos, métodos de pago y productos por reponer |
 
 ![Panel con gráficas de ventas](docs/panel.png)
@@ -46,6 +47,18 @@ Cada venta recibe un número consecutivo que se conserva aunque se anule. El nom
 Los datos del negocio se configuran con `NEGOCIO_NOMBRE`, `NEGOCIO_NIT`, `NEGOCIO_DIRECCION` y `NEGOCIO_TELEFONO`.
 
 > El recibo **no es una factura electrónica**: la numeración es interna, no está autorizada ni se envía a la DIAN.
+
+### Dispositivos POS
+
+La aplicación debe ejecutarse en el mismo computador al que se conectan los equipos.
+
+| Dispositivo | Cómo funciona |
+|---|---|
+| Impresora térmica ESC/POS | Se instala en el sistema operativo y se detecta sola si su nombre es el de una impresora de recibos; si no, se elige en **Dispositivos** |
+| Cajón monedero | Conectado a la impresora; se abre en las ventas en efectivo |
+| Lector de códigos de barras | Funciona como teclado, sin configuración. El código debe coincidir con el SKU del producto |
+
+No hay integración con datáfonos, que depende de cada proveedor de pagos. La impresión directa está probada con pruebas automáticas, **no con un equipo físico**.
 
 ## Cómo ejecutarlo
 
@@ -92,6 +105,7 @@ Las pruebas levantan su propio PostgreSQL con Testcontainers, así que Docker de
 
 ## Pendiente
 
-- Impresión directa con comandos ESC/POS y apertura del cajón monedero
+- Probar con impresora, cajón y lector físicos
+- Integración con datáfono
 - Facturación electrónica a través de un proveedor autorizado por la DIAN
 - Despliegue

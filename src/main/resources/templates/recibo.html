@@ -9,9 +9,12 @@
     </div>
     <div class="chips">
       <button type="button" class="btn btn-primary" id="imprimir">Imprimir</button>
+      <button type="button" class="btn btn-ghost" id="imprimir-pos" th:attr="data-id=${venta.id}">Imprimir en POS</button>
       <a class="btn btn-ghost" th:href="@{/caja}">Volver a la caja</a>
     </div>
   </nav>
+  <p id="estado-pos" role="status"></p>
+  <form th:action="@{/logout}" method="post" hidden></form>
 
   <article class="papel">
     <header class="papel-centro">

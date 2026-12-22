@@ -23,6 +23,7 @@
         <a th:href="@{/productos}" th:classappend="${activa == 'productos'} ? 'is-active'">Productos</a>
         <a th:href="@{/panel}" th:classappend="${activa == 'panel'} ? 'is-active'" sec:authorize="hasRole('ADMIN')">Panel</a>
         <a th:href="@{/ventas}" th:classappend="${activa == 'ventas'} ? 'is-active'" sec:authorize="hasRole('ADMIN')">Ventas</a>
+        <a th:href="@{/dispositivos}" th:classappend="${activa == 'dispositivos'} ? 'is-active'" sec:authorize="hasRole('ADMIN')">Dispositivos</a>
       </nav>
     </div>
     <div class="topbar-right">

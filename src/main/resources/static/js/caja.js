@@ -221,6 +221,7 @@ if (ultima) {
   document.querySelector('#estado-cobro .alert').append(document.createElement('br'), enlace);
   sellarTicket();
   document.body.classList.add('ticket-abierto');
+  imprimirEnPos(Number(sessionStorage.getItem('ultimoRecibo')));
 }
 
 // En pantallas angostas el ticket se abre como panel desde abajo.
@@ -260,3 +261,22 @@ cliente.addEventListener('keydown', e => {
   }
 });
 document.addEventListener('click', e => { if (!cliente.contains(e.target)) cliente.open = false; });
+
+// Si hay impresora térmica y el ajuste está activo, el recibo sale solo.
+async function imprimirEnPos(id) {
+  const respuesta = await fetch('/recibos/' + id + '/pos?automatico=true', {
+    method: 'POST',
+    headers: { 'X-CSRF-TOKEN': document.querySelector('input[name="_csrf"]').value }
+  });
+  const resultado = await respuesta.json().catch(() => ({}));
+  if (resultado.mensaje) {
+    document.querySelector('#estado-cobro .alert').append(document.createElement('br'), resultado.mensaje);
+  }
+}
+
+escucharLector(codigo => {
+  const tarjeta = tarjetas.find(t => t.dataset.sku.toLowerCase() === codigo.toLowerCase());
+  if (!tarjeta) mostrarEstado('No hay un producto con el código ' + codigo + '.', false);
+  else if (tarjeta.disabled) mostrarEstado(tarjeta.dataset.nombre + ' está agotado.', false);
+  else agregarProductoDesdeBoton(tarjeta);
+});

@@ -1,5 +1,10 @@
 package com.tiagoshan.cajaclara.web;
 
+import com.tiagoshan.cajaclara.comun.ConflictoException;
+import com.tiagoshan.cajaclara.pos.Ajustes;
+import com.tiagoshan.cajaclara.pos.PuntoDeVentaService;
+import com.tiagoshan.cajaclara.pos.TicketEscPos;
+import com.tiagoshan.cajaclara.ventas.MetodoPago;
 import com.tiagoshan.cajaclara.ventas.VentaRespuesta;
 import com.tiagoshan.cajaclara.ventas.VentaService;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -9,6 +14,9 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 /** Recibo para impresora térmica. El cajero solo puede abrir sus propias ventas. */
 @Controller
@@ -18,20 +26,85 @@ public class ReciboController {
     private final VentaService ventas;
     private final Negocio negocio;
 
-    public ReciboController(VentaService ventas, Negocio negocio) {
+    private final PuntoDeVentaService pos;
+    private final Dinero dinero;
+
+    public ReciboController(VentaService ventas, Negocio negocio, PuntoDeVentaService pos, Dinero dinero) {
+        this.pos = pos;
+        this.dinero = dinero;
         this.ventas = ventas;
         this.negocio = negocio;
     }
 
+    public record Resultado(boolean impreso, String mensaje) {
+    }
+
     @GetMapping("/recibos/{id}")
     public String recibo(@PathVariable Long id, Authentication sesion, Model model) {
+        VentaRespuesta venta = ventaVisible(id, sesion);
+        model.addAttribute("venta", VentaVista.de(venta));
+        model.addAttribute("negocio", negocio);
+        return "recibo";
+    }
+
+    /** Imprime directo en la térmica. Con {@code automatico} respeta los ajustes y no insiste si no hay impresora. */
+    @PostMapping("/recibos/{id}/pos")
+    @ResponseBody
+    public Resultado imprimir(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean automatico,
+            Authentication sesion) {
+        VentaRespuesta venta = ventaVisible(id, sesion);
+        Ajustes ajustes = pos.ajustes();
+        if (automatico && (!ajustes.imprimirAlCobrar() || pos.enUso().isEmpty())) {
+            return new Resultado(false, null);
+        }
+        boolean cajon = automatico && ajustes.abrirCajon() && venta.metodoPago() == MetodoPago.EFECTIVO;
+        try {
+            pos.enviar(ticket(venta, ajustes.columnas(), cajon));
+            return new Resultado(true, "Recibo enviado a la impresora.");
+        } catch (ConflictoException e) {
+            return new Resultado(false, e.getMessage());
+        }
+    }
+
+    private VentaRespuesta ventaVisible(Long id, Authentication sesion) {
         VentaRespuesta venta = ventas.obtener(id);
         boolean admin = sesion.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
         if (!admin && !venta.cajero().equals(sesion.getName())) {
             throw new AccessDeniedException("La venta es de otro cajero");
         }
-        model.addAttribute("venta", VentaVista.de(venta));
-        model.addAttribute("negocio", negocio);
-        return "recibo";
+        return venta;
+    }
+
+    private byte[] ticket(VentaRespuesta venta, int columnas, boolean cajon) {
+        VentaVista v = VentaVista.de(venta);
+        TicketEscPos t = new TicketEscPos(columnas);
+        if (cajon) {
+            t.abrirCajon();
+        }
+        t.negrita(true).centrado(negocio.nombre()).negrita(false)
+                .centrado("NIT " + negocio.nit()).centrado(negocio.direccion()).centrado("Tel. " + negocio.telefono())
+                .separador()
+                .linea("Factura " + v.factura()).linea(v.fecha())
+                .linea("Cliente: " + (v.clienteNombre() == null ? "Consumidor final" : v.clienteNombre()));
+        if (v.clienteDocumento() != null) {
+            t.linea("Documento: " + v.clienteDocumento());
+        }
+        t.linea("Atendió: " + v.cajero());
+        if (v.anulada()) {
+            t.centrado("*** VENTA ANULADA ***");
+        }
+        t.separador();
+        v.detalles().forEach(d -> t.linea(d.productoNombre())
+                .fila(d.cantidad() + " x " + dinero.formato(d.precioUnitario()), dinero.formato(d.subtotal())));
+        t.separador().fila("Subtotal", dinero.formato(v.subtotal()));
+        if (v.descuento() > 0) {
+            t.fila("Descuento " + v.descuento() + " %", "-" + dinero.formato(v.subtotal().subtract(v.total())));
+        }
+        t.negrita(true).fila("TOTAL", dinero.formato(v.total())).negrita(false).fila("Pago", v.metodoPago().name());
+        if (v.recibido() != null) {
+            t.fila("Recibido", dinero.formato(v.recibido())).fila("Cambio", dinero.formato(v.cambio()));
+        }
+        return t.separador().centrado("Gracias por su compra").centrado("No es factura electrónica")
+                .cortar().bytes();
     }
 }

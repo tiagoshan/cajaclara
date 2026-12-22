@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragmentos :: cabeza('Dispositivos')}"></head>
+<body class="app-shell">
+  <header th:replace="~{fragmentos :: barra('dispositivos')}"></header>
+
+  <main class="container" style="max-width: 980px;">
+    <div class="page-head anim-rise">
+      <div>
+        <h1>Dispositivos</h1>
+        <p>Conecta tu impresora o lector a este equipo: la detección se actualiza sola.</p>
+      </div>
+    </div>
+
+    <div th:if="${mensaje}" class="alert alert-ok" th:text="${mensaje}"></div>
+    <div th:if="${error}" class="alert alert-err" th:text="${error}"></div>
+
+    <div class="kpi-grid anim-stagger">
+      <div class="kpi dispositivo" id="tarjeta-impresora" th:classappend="${estado.enUso != null} ? 'conectado'">
+        <div class="kpi-label">Impresora de recibos</div>
+        <div class="kpi-value" id="impresora-en-uso" th:text="${estado.enUso} ?: 'Buscando…'">Buscando…</div>
+      </div>
+      <div class="kpi dispositivo" id="tarjeta-lector">
+        <div class="kpi-label">Lector de códigos</div>
+        <div class="kpi-value" id="lector-estado">Escanea un código para probar</div>
+      </div>
+    </div>
+
+    <form class="card ajustes anim-rise" th:action="@{/dispositivos}" method="post">
+      <div class="field"><label for="impresora">Impresora</label>
+        <select id="impresora" name="impresora" class="select">
+          <option value="">Detectar automáticamente</option>
+          <option th:each="i : ${estado.impresoras}" th:value="${i.nombre}" th:text="${i.nombre}"
+                  th:selected="${i.nombre == estado.ajustes.impresora}">Impresora</option>
+        </select>
+        <small>Elige a mano solo una impresora de recibos: otra imprimiría símbolos sin sentido.</small></div>
+      <div class="field"><label for="columnas">Ancho del papel</label>
+        <select id="columnas" name="columnas" class="select">
+          <option value="48" th:selected="${estado.ajustes.columnas == 48}">80 mm</option>
+          <option value="32" th:selected="${estado.ajustes.columnas == 32}">58 mm</option>
+        </select></div>
+      <label class="opcion"><input type="checkbox" name="imprimirAlCobrar" value="true"
+             th:checked="${estado.ajustes.imprimirAlCobrar}"> Imprimir el recibo al cobrar</label>
+      <label class="opcion"><input type="checkbox" name="abrirCajon" value="true"
+             th:checked="${estado.ajustes.abrirCajon}"> Abrir el cajón en ventas en efectivo</label>
+      <div class="filtros-acciones"><button type="submit" class="btn btn-primary">Guardar</button></div>
+    </form>
+
+    <div class="pruebas anim-rise">
+      <form th:action="@{/dispositivos/prueba}" method="post"><button type="submit" class="btn btn-ghost">Imprimir prueba</button></form>
+      <form th:action="@{/dispositivos/cajon}" method="post"><button type="submit" class="btn btn-ghost">Abrir cajón</button></form>
+    </div>
+  </main>
+  <script th:src="@{/js/lector.js}"></script>
+  <script th:src="@{/js/dispositivos.js}"></script>
+</body>
+</html>
