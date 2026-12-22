@@ -14,12 +14,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(PostgresDePrueba.class)
+@WithMockUser(roles = "ADMIN")
 class ProductoApiTests {
 
     @Autowired
@@ -77,5 +79,12 @@ class ProductoApiTests {
     @Test
     void respondeNoEncontrado() throws Exception {
         mvc.perform(get("/api/productos/999999")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(roles = "CAJERO")
+    void elCajeroConsultaPeroNoCrea() throws Exception {
+        mvc.perform(get("/api/productos")).andExpect(status().isOk());
+        crear("A1", "2500", 10).andExpect(status().isForbidden());
     }
 }
