@@ -20,6 +20,7 @@
       </a>
       <nav class="nav" aria-label="Navegación principal">
         <a th:href="@{/caja}" th:classappend="${activa == 'caja'} ? 'is-active'">Caja</a>
+        <a th:href="@{/turnos}" th:classappend="${activa == 'turnos'} ? 'is-active'">Turno</a>
         <a th:href="@{/productos}" th:classappend="${activa == 'productos'} ? 'is-active'">Productos</a>
         <a th:href="@{/panel}" th:classappend="${activa == 'panel'} ? 'is-active'" sec:authorize="hasRole('ADMIN')">Panel</a>
         <a th:href="@{/ventas}" th:classappend="${activa == 'ventas'} ? 'is-active'" sec:authorize="hasRole('ADMIN')">Ventas</a>

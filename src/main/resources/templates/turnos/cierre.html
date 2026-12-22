@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeza('Cierre de caja')}"></head>
+<body class="vista-recibo" th:attr="data-ancho-papel=${columnas == 32 ? '58' : '80'}">
+  <nav class="recibo-acciones" aria-label="Opciones de impresión">
+    <div class="chips">
+      <button type="button" class="chip is-on" data-ancho="80" aria-pressed="true">80 mm</button>
+      <button type="button" class="chip" data-ancho="58" aria-pressed="false">58 mm</button>
+    </div>
+    <div class="chips">
+      <button type="button" class="btn btn-primary" id="imprimir">Imprimir</button>
+      <form th:if="${hayImpresora}" th:action="@{/turnos/{id}/pos(id=${turno.id})}" method="post">
+        <button type="submit" class="btn btn-ghost">Impresora térmica</button>
+      </form>
+      <a class="btn btn-ghost" th:href="@{/turnos}">Volver a turnos</a>
+    </div>
+    <span th:if="${mensaje}" th:text="${mensaje}"></span>
+    <span th:if="${error}" th:text="${error}"></span>
+  </nav>
+
+  <article class="papel">
+    <header class="papel-centro">
+      <strong class="papel-negocio" th:text="${negocio.nombre}">Negocio</strong>
+      <div>CIERRE DE CAJA</div>
+    </header>
+    <hr>
+    <div th:text="'Cajero: ' + ${turno.cajero}">Cajero</div>
+    <div th:text="'Abrió: ' + ${turno.abierto}">Abrió</div>
+    <div th:text="'Cerró: ' + ${turno.cerrado} + ' (' + ${turno.cerradoPor} + ')'">Cerró</div>
+    <hr>
+    <div class="papel-fila"><span>Base</span><span th:text="${@dinero.formato(turno.arqueo.base)}">0</span></div>
+    <div class="papel-fila"><span>Ventas en efectivo</span><span th:text="${@dinero.formato(turno.arqueo.ventasEfectivo)}">0</span></div>
+    <div class="papel-fila"><span>Entradas</span><span th:text="${@dinero.formato(turno.arqueo.entradas)}">0</span></div>
+    <div class="papel-fila"><span>Salidas</span><span th:text="'-' + ${@dinero.formato(turno.arqueo.salidas)}">0</span></div>
+    <div class="papel-fila papel-total"><span>Debe haber</span><span th:text="${@dinero.formato(turno.arqueo.esperado())}">0</span></div>
+    <div class="papel-fila papel-total"><span>Contado</span><span th:text="${@dinero.formato(turno.contado)}">0</span></div>
+    <div class="sello-arqueo" th:attr="data-estado=${turno.resultado().toLowerCase()}"
+         th:text="${turno.resultado() == 'Cuadra'} ? 'CUADRA' : ${turno.resultado().toUpperCase() + ' ' + @dinero.formato(turno.diferencia().abs())}">CUADRA</div>
+    <hr>
+    <div class="papel-fila"><span>Tarjeta</span><span th:text="${@dinero.formato(turno.arqueo.ventasTarjeta)}">0</span></div>
+    <div class="papel-fila"><span>Transferencia</span><span th:text="${@dinero.formato(turno.arqueo.ventasTransferencia)}">0</span></div>
+    <th:block th:if="${!#lists.isEmpty(turno.movimientos)}">
+      <hr>
+      <div class="papel-fila" th:each="m : ${turno.movimientos}">
+        <span th:text="${m.motivo}">Motivo</span><span th:text="${@dinero.formato(m.monto)}">0</span>
+      </div>
+    </th:block>
+    <div th:if="${turno.nota != null}" th:text="'Nota: ' + ${turno.nota}">Nota</div>
+    <hr>
+    <footer>Firma: ______________________</footer>
+  </article>
+  <script th:src="@{/js/recibo.js}"></script>
+</body>
+</html>

@@ -18,6 +18,10 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
     /** Ventas de un periodo, de la más reciente a la más antigua. */
     List<Venta> findByFechaGreaterThanEqualAndFechaLessThanOrderByFechaDesc(Instant desde, Instant hasta);
 
+    /** Para el arqueo de un turno. */
+    @Query("select v from Venta v where v.cajero.id = :cajero and v.fecha >= :desde")
+    List<Venta> delCajeroDesde(@Param("cajero") Long cajero, @Param("desde") Instant desde);
+
     /** Bloquea la venta para que no se anule dos veces a la vez. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select v from Venta v where v.id = :id")

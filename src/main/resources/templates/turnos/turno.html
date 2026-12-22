@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeza('Turno de caja')}"></head>
+<body class="app-shell">
+  <header th:replace="~{fragmentos :: barra('turnos')}"></header>
+
+  <main class="container">
+    <div class="page-head anim-rise">
+      <div>
+        <h1>Turno de caja</h1>
+        <p th:if="${turno == null}">Abre el turno con la plata que hay en el cajón.</p>
+        <p th:if="${turno != null}" th:text="${turno.cajero} + ' · abierto el ' + ${turno.abierto}">Abierto</p>
+      </div>
+      <a th:href="@{/caja}" class="btn btn-ghost">Ir a la caja</a>
+    </div>
+
+    <div class="alert alert-ok" th:if="${mensaje}" th:text="${mensaje}"></div>
+    <div class="alert alert-err" th:if="${error}" th:text="${error}"></div>
+
+    <form th:if="${turno == null}" class="card apertura anim-rise" th:action="@{/turnos}" method="post">
+      <label for="base">Base del turno</label>
+      <input id="base" name="base" type="number" min="0" step="50" required class="input money" placeholder="100000">
+      <button type="submit" class="btn btn-primary">Abrir turno</button>
+    </form>
+
+    <th:block th:if="${turno != null}">
+      <div class="arqueo-grid anim-stagger">
+        <section class="card">
+          <h2>Lo que debe haber</h2>
+          <dl class="cuentas">
+            <dt>Base</dt><dd class="money" th:text="${@dinero.formato(turno.arqueo.base)}">0</dd>
+            <dt>Ventas en efectivo</dt><dd class="money" th:text="'+ ' + ${@dinero.formato(turno.arqueo.ventasEfectivo)}">0</dd>
+            <dt>Entradas</dt><dd class="money" th:text="'+ ' + ${@dinero.formato(turno.arqueo.entradas)}">0</dd>
+            <dt>Salidas</dt><dd class="money" th:text="'− ' + ${@dinero.formato(turno.arqueo.salidas)}">0</dd>
+          </dl>
+          <p class="esperado"><span>En el cajón</span><strong class="money" th:text="${@dinero.formato(turno.arqueo.esperado())}">0</strong></p>
+          <p class="auth-sub" th:text="'Fuera del cajón: tarjeta ' + ${@dinero.formato(turno.arqueo.ventasTarjeta)} + ' · transferencia ' + ${@dinero.formato(turno.arqueo.ventasTransferencia)}">Otros</p>
+
+          <h3>Entradas y salidas</h3>
+          <form class="movimiento" th:action="@{/turnos/{id}/movimientos(id=${turno.id})}" method="post">
+            <select name="tipo" class="select" aria-label="Tipo"><option value="salida">Salida</option><option value="entrada">Entrada</option></select>
+            <input name="monto" type="number" min="1" step="any" required class="input money" placeholder="Valor" aria-label="Valor">
+            <input name="motivo" required maxlength="120" class="input" placeholder="Motivo: domicilio, sencillo…" aria-label="Motivo">
+            <button type="submit" class="btn btn-ghost">Anotar</button>
+          </form>
+          <ul class="lista-movimientos">
+            <li th:each="m : ${turno.movimientos}">
+              <span th:text="${m.motivo}">Motivo</span>
+              <span class="money" th:classappend="${m.monto.signum() < 0} ? 'resta'" th:text="${@dinero.formato(m.monto)}">0</span>
+            </li>
+          </ul>
+        </section>
+
+        <form class="card conteo" th:action="@{/turnos/{id}/cerrar(id=${turno.id})}" method="post"
+              th:attr="data-esperado=${turno.arqueo.esperado()}">
+          <h2>Contar y cerrar</h2>
+          <div class="billetera">
+            <label th:each="v : ${ {100000, 50000, 20000, 10000, 5000, 2000, 1000} }" class="billete">
+              <span class="money" th:text="${@dinero.formato(new java.math.BigDecimal(v))}">$ 0</span>
+              <input type="number" min="0" step="1" class="input num" th:attr="data-valor=${v}" placeholder="0">
+            </label>
+            <label class="billete"><span>Monedas $</span>
+              <input type="number" min="0" step="50" class="input num" data-valor="1" placeholder="0"></label>
+          </div>
+          <div class="field">
+            <label for="contado">Total contado</label>
+            <input id="contado" name="contado" type="number" min="0" step="any" required class="input money">
+          </div>
+          <output id="veredicto" class="veredicto" for="contado">Cuenta el efectivo</output>
+          <input name="nota" maxlength="200" class="input" placeholder="Nota (opcional)" aria-label="Nota">
+          <button id="btn-cerrar" type="submit" class="btn btn-primary btn-block">Cerrar turno</button>
+        </form>
+      </div>
+    </th:block>
+
+    <section class="card table-wrap anim-rise" th:if="${recientes != null and !#lists.isEmpty(recientes)}">
+      <table>
+        <thead><tr><th>Abierto</th><th>Cajero</th><th class="align-right">Debe haber</th><th class="align-right">Contado</th><th>Resultado</th><th></th></tr></thead>
+        <tbody>
+          <tr th:each="t : ${recientes}">
+            <td class="num" th:text="${t.abierto}">fecha</td>
+            <td th:text="${t.cajero}">cajero</td>
+            <td class="align-right money" th:text="${@dinero.formato(t.arqueo.esperado())}">0</td>
+            <td class="align-right money" th:text="${t.contado == null ? '—' : @dinero.formato(t.contado)}">0</td>
+            <td><span class="badge" th:classappend="${t.resultado() == 'Cuadra'} ? 'badge-ok' : (${t.resultado() == 'Falta'} ? 'badge-off' : 'badge-warn')"
+                      th:text="${t.resultado() == 'Cuadra' or t.abiertoTodavia()} ? ${t.resultado()} : ${t.resultado() + ' ' + @dinero.formato(t.diferencia().abs())}">Cuadra</span></td>
+            <td class="align-right"><a class="btn btn-ghost btn-sm" th:href="@{/turnos/{id}(id=${t.id})}">Ver</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+  <script th:src="@{/js/turno.js}"></script>
+</body>
+</html>

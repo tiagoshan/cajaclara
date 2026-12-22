@@ -389,3 +389,32 @@ button.ticket-nombre:hover { color: var(--accent); text-decoration: underline do
 #btn-basura.abierta .tapa { transform: rotate(-38deg); }
 #btn-basura.traga .icono { animation: traga 480ms var(--ease-out); }
 @keyframes traga { 20% { transform: scale(1.6) rotate(-14deg); } 45% { transform: scale(1.35) rotate(12deg); } 70% { transform: scale(1.1) rotate(-6deg); } }
+
+/* ---- Turno y cierre de caja ---- */
+.apertura { max-width: 24rem; margin-inline: auto; display: grid; gap: 0.75rem; }
+.apertura .input { font-size: 1.6rem; text-align: center; }
+.arqueo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; margin-bottom: 1rem; align-items: start; }
+.arqueo-grid h2 { margin-top: 0; font-size: 1.15rem; }
+.cuentas { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 1rem; margin: 0; }
+.cuentas dd { margin: 0; text-align: right; }
+.esperado { display: flex; justify-content: space-between; align-items: baseline; border-top: 2px dashed var(--line-strong); padding-top: 0.6rem; }
+.esperado strong { font-size: 1.9rem; color: var(--accent); }
+.movimiento { display: grid; grid-template-columns: 7rem 8rem; gap: 0.4rem; }
+.movimiento input[name="motivo"] { grid-column: 1 / -1; }
+.lista-movimientos { list-style: none; padding: 0; }
+.lista-movimientos li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 0.35rem 0; }
+.lista-movimientos .resta { color: var(--danger); }
+.conteo { display: grid; gap: 0.75rem; }
+.billetera { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.5rem; }
+.billete { display: grid; gap: 0.2rem; padding: 0.5rem; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--accent-soft); font-weight: 600; transition: transform 160ms var(--ease-out); }
+.billete:focus-within { transform: translateY(-3px); }
+.veredicto { display: block; text-align: center; font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; padding: 0.7rem; border: 2px dashed var(--line-strong); border-radius: var(--radius-sm); color: var(--ink-muted); }
+.veredicto[data-estado="cuadra"] { color: var(--accent); border: 3px solid currentColor; background: var(--accent-soft); }
+.veredicto[data-estado="sobra"] { color: var(--warn); border-color: currentColor; background: var(--warn-soft); }
+.veredicto[data-estado="falta"] { color: var(--danger); border-color: currentColor; }
+.veredicto.salta { animation: salta 360ms var(--ease-out); }
+.sello-arqueo { width: fit-content; margin: 0.8rem auto 0; padding: 0.25rem 0.9rem; border: 3px double currentColor; font-weight: 700; transform: rotate(-4deg); animation: sellar-arqueo 420ms var(--ease-out) 200ms backwards; }
+.sello-arqueo[data-estado="cuadra"] { color: var(--accent); }
+.sello-arqueo[data-estado="sobra"] { color: var(--warn); }
+.sello-arqueo[data-estado="falta"] { color: var(--danger); }
+@keyframes sellar-arqueo { from { transform: rotate(-4deg) scale(2.4); opacity: 0; } }
