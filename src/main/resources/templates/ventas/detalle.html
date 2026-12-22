@@ -39,6 +39,10 @@
         <div class="kpi-label" th:text="${venta.ganancia.unidadesSinCosto > 0 ? 'Ganancia (parcial)' : 'Ganancia'}">Ganancia</div>
         <div class="kpi-value money" th:text="${@dinero.formato(venta.ganancia.valor)}">0</div>
       </div>
+      <div class="kpi" th:if="${venta.devuelto.signum() > 0}">
+        <div class="kpi-label" th:text="'Devuelto · queda ' + ${@dinero.formato(venta.neto)}">Devuelto</div>
+        <div class="kpi-value money" style="color: var(--warn);" th:text="'− ' + ${@dinero.formato(venta.devuelto)}">0</div>
+      </div>
       <div class="kpi">
         <div class="kpi-label">Total cobrado</div>
         <div class="kpi-value money" style="color: var(--accent);" th:text="${@dinero.formato(venta.total)}">0.00</div>
@@ -61,6 +65,7 @@
               <span th:text="${d.productoNombre}">Producto</span>
               <small class="editada" th:if="${d.precioLista != null}"
                      th:text="'Editado en caja · en catálogo: ' + ${d.productoBase} + ', ' + ${@dinero.formato(d.precioLista)}">Editado</small>
+              <small class="editada" th:if="${d.devuelta > 0}" th:text="'Devueltas: ' + ${d.devuelta}">Devueltas</small>
             </td>
             <td class="align-right num" th:text="${d.cantidad}">1</td>
             <td class="align-right money" th:text="${@dinero.formato(d.precioUnitario)}">0.00</td>
@@ -70,7 +75,47 @@
       </table>
     </section>
 
-    <form th:unless="${venta.anulada}" class="card anular" method="post" th:action="@{/ventas/{id}/anular(id=${venta.id})}">
+    <section class="card devoluciones" th:if="${!#lists.isEmpty(venta.devoluciones)}">
+      <h2>Devoluciones</h2>
+      <ul>
+        <li th:each="v : ${venta.devoluciones}">
+          <strong class="money" th:text="${@dinero.formato(v.monto)}">0</strong>
+          <span th:text="${v.resumen}">artículos</span>
+          <small th:text="${v.fecha} + ' · ' + ${v.usuario} + ' · ' + ${v.metodo} + ' · ' + ${v.motivo}">detalle</small>
+        </li>
+      </ul>
+    </section>
+
+    <details class="card devolver" th:if="${!venta.anulada and venta.unidades > 0}">
+      <summary>Devolver artículos</summary>
+      <form id="devolucion" method="post" th:action="@{/ventas/{id}/devolver(id=${venta.id})}"
+            th:attr="data-descuento=${venta.descuento}">
+        <div class="devolver-linea" th:each="d : ${venta.detalles}" th:if="${d.cantidad > d.devuelta}">
+          <span th:text="${d.productoNombre}">Producto</span>
+          <small th:text="'máx. ' + ${d.cantidad - d.devuelta}">máx.</small>
+          <input type="number" class="input num" value="0" min="0" step="1" th:name="'cant_' + ${d.id}"
+                 th:max="${d.cantidad - d.devuelta}" th:attr="data-precio=${d.precioUnitario}, data-previas=${d.devuelta},
+                 aria-label='Unidades a devolver de ' + ${d.productoNombre}">
+        </div>
+        <div th:each="d : ${venta.detalles}" th:if="${d.cantidad == d.devuelta}" hidden
+             th:attr="data-completa=${d.precioUnitario * d.devuelta}"></div>
+        <div class="devolver-datos">
+          <input name="motivo" class="input" maxlength="200" required placeholder="Motivo: cambio de opinión, defecto…" aria-label="Motivo">
+          <select name="metodo" class="select" aria-label="Cómo se devuelve el dinero">
+            <option th:each="m : ${T(com.tiagoshan.cajaclara.ventas.MetodoPago).values()}" th:value="${m}"
+                    th:text="'Devolver en ' + ${#strings.toLowerCase(m)}" th:selected="${venta.metodoPago == m}">Efectivo</option>
+          </select>
+          <label class="check"><input type="checkbox" name="reingresa" value="true" checked> Vuelve al inventario</label>
+        </div>
+        <div class="devolver-pie">
+          <span>A devolver <strong id="reintegro" class="money"
+                th:attr="data-devuelto=${venta.devuelto}">$ 0</strong></span>
+          <button id="btn-devolver" type="submit" class="btn btn-primary" disabled>Registrar devolución</button>
+        </div>
+      </form>
+    </details>
+
+    <form th:if="${!venta.anulada and venta.devuelto.signum() == 0}" class="card anular" method="post" th:action="@{/ventas/{id}/anular(id=${venta.id})}">
       <div class="field">
         <label for="motivo">Anular esta venta</label>
         <input id="motivo" name="motivo" class="input" maxlength="200" required placeholder="Motivo: devolución, error al cobrar…">
@@ -80,6 +125,7 @@
   </main>
   <p id="estado-pos" role="status"></p>
   <script th:src="@{/js/imprimir.js}"></script>
+  <script th:src="@{/js/devolucion.js}"></script>
   <script>
     document.getElementById('imprimir-recibo').addEventListener('click', e =>
       imprimirRecibo(e.target.dataset.id, texto => { document.getElementById('estado-pos').textContent = texto; }));

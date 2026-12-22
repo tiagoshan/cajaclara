@@ -64,14 +64,16 @@ public class PanelController {
                 .toList();
 
         Map<String, Punto> porProducto = new LinkedHashMap<>();
-        actuales.forEach(v -> v.lineas().forEach(l -> porProducto.merge(l.producto(),
-                new Punto(l.producto(), l.subtotal(), l.cantidad()), PanelController::unir)));
+        actuales.forEach(v -> v.lineas().stream().filter(l -> l.cantidadNeta() > 0)
+                .forEach(l -> porProducto.merge(l.producto(), new Punto(l.producto(),
+                        l.precioUnitario().multiply(BigDecimal.valueOf(l.cantidadNeta())), l.cantidadNeta()),
+                        PanelController::unir)));
         Map<String, Punto> porMetodo = new LinkedHashMap<>();
         actuales.forEach(v -> porMetodo.merge(v.metodoPago().name(),
-                new Punto(v.metodoPago().name(), v.total(), 1), PanelController::unir));
+                new Punto(v.metodoPago().name(), v.neto(), 1), PanelController::unir));
 
         return new Resumen(suma(actuales), actuales.size(),
-                actuales.stream().flatMap(v -> v.lineas().stream()).mapToInt(VentaRespuesta.Linea::cantidad).sum(),
+                actuales.stream().flatMap(v -> v.lineas().stream()).mapToInt(VentaRespuesta.Linea::cantidadNeta).sum(),
                 suma(anteriores), serie,
                 porProducto.values().stream().sorted(Comparator.comparingInt(Punto::cantidad).reversed()).limit(6).toList(),
                 porMetodo.values().stream().sorted(Comparator.comparing(Punto::total).reversed()).toList(),
@@ -81,11 +83,12 @@ public class PanelController {
     private List<VentaRespuesta> validas(LocalDate desde, LocalDate hasta) {
         return ventas.entre(desde.atStartOfDay(VentaVista.ZONA).toInstant(),
                         hasta.atStartOfDay(VentaVista.ZONA).toInstant()).stream()
-                .filter(v -> !v.anulada()).toList();
+                // una venta devuelta por completo tampoco cuenta
+                .filter(v -> !v.anulada() && v.neto().signum() > 0).toList();
     }
 
     private static BigDecimal suma(List<VentaRespuesta> lista) {
-        return lista.stream().map(VentaRespuesta::total).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return lista.stream().map(VentaRespuesta::neto).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private static Punto unir(Punto a, Punto b) {

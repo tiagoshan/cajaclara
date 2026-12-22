@@ -5,6 +5,9 @@ import com.tiagoshan.cajaclara.ventas.VentaRespuesta;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.security.Principal;
+import com.tiagoshan.cajaclara.ventas.MetodoPago;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -54,25 +57,25 @@ public class VistasController {
     @GetMapping("/ventas")
     public String ventas(FiltroVentas filtro, Model model) {
         var lista = filtro.aplicar(ventas);
-        var validas = lista.stream().filter(v -> !v.anulada()).toList();
-        BigDecimal total = validas.stream().map(VentaRespuesta::total).reduce(BigDecimal.ZERO, BigDecimal::add);
+        var validas = lista.stream().filter(v -> !v.anulada() && v.neto().signum() > 0).toList();
+        BigDecimal total = validas.stream().map(VentaRespuesta::neto).reduce(BigDecimal.ZERO, BigDecimal::add);
         model.addAttribute("filtro", filtro);
         model.addAttribute("ventas", lista.stream().map(VentaVista::de).toList());
         model.addAttribute("total", total);
         model.addAttribute("cantidad", validas.size());
         model.addAttribute("promedio", validas.isEmpty() ? BigDecimal.ZERO
                 : total.divide(BigDecimal.valueOf(validas.size()), 0, RoundingMode.HALF_UP));
-        model.addAttribute("anuladas", lista.size() - validas.size());
+        model.addAttribute("anuladas", lista.stream().filter(VentaRespuesta::anulada).count());
         return "ventas/lista";
     }
 
     @GetMapping(value = "/ventas/exportar.csv", produces = "text/csv;charset=UTF-8")
     public ResponseEntity<String> exportar(FiltroVentas filtro) {
         StringBuilder csv = new StringBuilder("\uFEFF")
-                .append(Csv.fila("Factura", "Fecha", "Cliente", "Documento", "Cajero", "Pago", "Subtotal", "Descuento %", "Total", "Estado"));
+                .append(Csv.fila("Factura", "Fecha", "Cliente", "Documento", "Cajero", "Pago", "Subtotal", "Descuento %", "Total", "Devuelto", "Neto", "Estado"));
         filtro.aplicar(ventas).stream().map(VentaVista::de).forEach(v -> csv.append(Csv.fila(v.factura(), v.fecha(),
                 v.clienteNombre(), v.clienteDocumento(), v.cajero(), v.metodoPago(), v.subtotal().toPlainString(), v.descuento(), v.total().toPlainString(),
-                v.anulada() ? "Anulada" : "Válida")));
+                v.devuelto().toPlainString(), v.neto().toPlainString(), v.anulada() ? "Anulada" : "Válida")));
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"ventas_%s_a_%s.csv\"".formatted(filtro.desde(), filtro.hasta()))
@@ -91,6 +94,34 @@ public class VistasController {
             } catch (ConflictoException e) {
                 redireccion.addFlashAttribute("error", e.getMessage());
             }
+        }
+        return "redirect:/ventas/" + id;
+    }
+
+    /** Las cantidades llegan como {@code cant_<id de línea>}. */
+    @PostMapping("/ventas/{id}/devolver")
+    public String devolver(@PathVariable Long id, @RequestParam Map<String, String> campos,
+            @RequestParam String motivo, @RequestParam MetodoPago metodo,
+            @RequestParam(defaultValue = "false") boolean reingresa, Principal usuario,
+            RedirectAttributes redireccion) {
+        try {
+            Map<Long, Integer> cantidades = new LinkedHashMap<>();
+            campos.forEach((nombre, valor) -> {
+                if (nombre.startsWith("cant_") && !valor.isBlank() && !valor.equals("0")) {
+                    cantidades.put(Long.valueOf(nombre.substring(5)), Integer.valueOf(valor));
+                }
+            });
+            if (motivo.isBlank() || motivo.length() > 200) {
+                throw new ConflictoException("Escribe el motivo (máximo 200 caracteres).");
+            }
+            var reintegro = ventas.devolver(id, cantidades, reingresa, metodo, usuario.getName(), motivo);
+            redireccion.addFlashAttribute("mensaje", "Devolución registrada. Entrega al cliente "
+                    + dinero.formato(reintegro.monto()) + " (" + reintegro.metodo().name().toLowerCase() + ")."
+                    + (reintegro.sinTurno() ? " No hay turno abierto: la salida no quedó anotada en caja." : ""));
+        } catch (ConflictoException e) {
+            redireccion.addFlashAttribute("error", e.getMessage());
+        } catch (NumberFormatException e) {
+            redireccion.addFlashAttribute("error", "Escribe cantidades válidas.");
         }
         return "redirect:/ventas/" + id;
     }

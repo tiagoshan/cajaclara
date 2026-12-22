@@ -12,7 +12,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface VentaRepository extends JpaRepository<Venta, Long> {
 
-    @Query("select coalesce(sum(v.total), 0) from Venta v where v.fecha >= :desde and v.anuladaEn is null")
+    @Query("select coalesce(sum(v.total - v.devuelto), 0) from Venta v where v.fecha >= :desde and v.anuladaEn is null")
     BigDecimal totalDesde(@Param("desde") Instant desde);
 
     /** Ventas de un periodo, de la más reciente a la más antigua. */

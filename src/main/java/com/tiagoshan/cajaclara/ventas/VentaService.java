@@ -3,6 +3,7 @@ package com.tiagoshan.cajaclara.ventas;
 import com.tiagoshan.cajaclara.productos.Movimiento;
 import com.tiagoshan.cajaclara.productos.MovimientoRepository;
 import com.tiagoshan.cajaclara.productos.TipoMovimiento;
+import com.tiagoshan.cajaclara.turnos.TurnoService;
 import com.tiagoshan.cajaclara.comun.ConflictoException;
 import com.tiagoshan.cajaclara.comun.NoEncontradoException;
 import com.tiagoshan.cajaclara.comun.Pagina;
@@ -33,9 +34,11 @@ public class VentaService {
 
     private final MovimientoRepository movimientos;
     private final Consecutivos consecutivos;
+    private final TurnoService turnos;
 
     public VentaService(VentaRepository ventas, ProductoRepository productos, UsuarioRepository usuarios,
-            MovimientoRepository movimientos, Consecutivos consecutivos) {
+            MovimientoRepository movimientos, Consecutivos consecutivos, TurnoService turnos) {
+        this.turnos = turnos;
         this.consecutivos = consecutivos;
         this.movimientos = movimientos;
         this.ventas = ventas;
@@ -131,6 +134,33 @@ public class VentaService {
                     "Anulación de la venta " + venta.factura()));
         });
         return VentaRespuesta.de(venta);
+    }
+
+    /** Resultado de una devolución; {@code sinTurno} avisa que el efectivo no quedó anotado en ninguna caja. */
+    public record Reintegro(BigDecimal monto, MetodoPago metodo, boolean sinTurno) {
+    }
+
+    /** Devuelve parte de una venta: stock, dinero y constancia, todo en una transacción. */
+    public Reintegro devolver(Long id, Map<Long, Integer> cantidades, boolean reingresa, MetodoPago metodo,
+            String usuario, String motivo) {
+        Venta venta = ventas.bloquear(id)
+                .orElseThrow(() -> new NoEncontradoException("No existe la venta " + id));
+        Devolucion devolucion = venta.devolver(cantidades, reingresa, metodo, usuario, motivo.strip());
+        if (reingresa) {
+            var lineas = venta.getDetalles().stream()
+                    .filter(d -> cantidades.containsKey(d.getId()) && !d.esOtroArticulo()).toList();
+            Map<Long, Producto> bloqueados = porId(productos.bloquearParaVenta(
+                    lineas.stream().map(d -> d.getProducto().getId()).toList()));
+            lineas.forEach(d -> {
+                Producto producto = bloqueados.get(d.getProducto().getId());
+                producto.reponer(cantidades.get(d.getId()));
+                movimientos.save(new Movimiento(producto, TipoMovimiento.DEVOLUCION, cantidades.get(d.getId()),
+                        usuario, "Devolución de la venta " + venta.factura()));
+            });
+        }
+        boolean sinTurno = metodo == MetodoPago.EFECTIVO && !turnos.sacarPorDevolucion(
+                venta.getCajero().getNombre(), usuario, devolucion.getMonto(), "Devolución " + venta.factura());
+        return new Reintegro(devolucion.getMonto(), metodo, sinTurno);
     }
 
     @Transactional(readOnly = true)

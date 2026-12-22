@@ -30,6 +30,12 @@ public class DetalleVenta {
 
     private int cantidad;
 
+    @Column(name = "cantidad_devuelta")
+    private int cantidadDevuelta;
+
+    @Column(name = "cantidad_perdida")
+    private int cantidadPerdida;
+
     /** Copia del precio al vender: cambiar el producto no altera ventas pasadas. */
     @Column(name = "precio_unitario")
     private BigDecimal precioUnitario;
@@ -56,6 +62,21 @@ public class DetalleVenta {
         // de otro artículo no se sabe el costo
         this.costoUnitario = nombre == null ? producto.getCosto() : null;
     }
+
+    void devolver(int unidades, boolean reingresa) {
+        if (unidades <= 0 || unidades > cantidad - cantidadDevuelta) {
+            throw new com.tiagoshan.cajaclara.comun.ConflictoException(
+                    "De " + nombre() + " solo se pueden devolver " + (cantidad - cantidadDevuelta));
+        }
+        cantidadDevuelta += unidades;
+        if (!reingresa) {
+            cantidadPerdida += unidades;
+        }
+    }
+
+    public Long getId() { return id; }
+    public int getCantidadDevuelta() { return cantidadDevuelta; }
+    public int getCantidadPerdida() { return cantidadPerdida; }
 
     public BigDecimal subtotal() {
         return precioUnitario.multiply(BigDecimal.valueOf(cantidad));

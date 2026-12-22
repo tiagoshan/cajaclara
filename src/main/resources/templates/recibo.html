@@ -41,6 +41,7 @@
       <span th:text="'-' + ${@dinero.formato(venta.subtotal.subtract(venta.total))}">$ 0</span>
     </div>
     <div class="papel-fila papel-total"><span>TOTAL</span><span th:text="${@dinero.formato(venta.total)}">$ 0</span></div>
+    <div class="papel-fila" th:if="${venta.devuelto.signum() > 0}"><span>Devuelto</span><span th:text="'-' + ${@dinero.formato(venta.devuelto)}">$ 0</span></div>
     <div class="papel-fila" th:if="${venta.factura != null}"><span>Pago</span><span th:text="${venta.metodoPago}">EFECTIVO</span></div>
     <th:block th:if="${venta.recibido != null}">
       <div class="papel-fila"><span>Recibido</span><span th:text="${@dinero.formato(venta.recibido)}">$ 0</span></div>

@@ -128,6 +128,9 @@ public class ReciboController {
             t.fila("Descuento " + v.descuento() + " %", "-" + dinero.formato(v.subtotal().subtract(v.total())));
         }
         t.negrita(true).fila("TOTAL", dinero.formato(v.total())).negrita(false);
+        if (v.devuelto().signum() > 0) {
+            t.fila("Devuelto", "-" + dinero.formato(v.devuelto()));
+        }
         if (v.factura() == null) {
             return t.separador().centrado("Cotización, no es una factura")
                     .centrado("Precios sujetos a cambio").cortar().bytes();

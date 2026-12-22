@@ -16,11 +16,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Entity
 @Table(name = "ventas")
@@ -65,7 +67,15 @@ public class Venta {
     private String motivoAnulacion;
 
     @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL)
+    @OrderBy("id")
     private List<DetalleVenta> detalles = new ArrayList<>();
+
+    /** Lo ya reintegrado al cliente; el total conserva lo que se facturó. */
+    private BigDecimal devuelto = BigDecimal.ZERO;
+
+    @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL)
+    @OrderBy("fecha")
+    private List<Devolucion> devoluciones = new ArrayList<>();
 
     protected Venta() {
     }
@@ -104,8 +114,7 @@ public class Venta {
     /** Se llama después de añadir todas las líneas. */
     public void cerrar(int porcentaje, BigDecimal efectivo) {
         descuento = porcentaje;
-        total = total.multiply(BigDecimal.valueOf(100 - porcentaje))
-                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        total = conDescuento(total);
         if (metodoPago == MetodoPago.EFECTIVO && efectivo != null) {
             if (efectivo.compareTo(total) < 0) {
                 throw new ConflictoException("El efectivo recibido no alcanza para cubrir el total");
@@ -119,10 +128,48 @@ public class Venta {
         if (isAnulada()) {
             throw new ConflictoException("La venta " + id + " ya estaba anulada");
         }
+        if (devuelto.signum() > 0) {
+            throw new ConflictoException("La venta ya tiene devoluciones: devuelve lo que falta en vez de anularla");
+        }
         anuladaEn = Instant.now();
         anuladaPor = usuario;
         motivoAnulacion = motivo;
     }
+
+    /** Devuelve unidades de algunas líneas; {@code cantidades} va por id de línea. */
+    Devolucion devolver(Map<Long, Integer> cantidades, boolean reingresa, MetodoPago metodo, String usuario,
+            String motivo) {
+        if (isAnulada()) {
+            throw new ConflictoException("La venta está anulada");
+        }
+        if (cantidades.isEmpty()) {
+            throw new ConflictoException("Elige al menos un artículo para devolver");
+        }
+        List<String> resumen = new ArrayList<>();
+        cantidades.forEach((id, cantidad) -> {
+            DetalleVenta detalle = detalles.stream().filter(d -> d.getId().equals(id)).findFirst()
+                    .orElseThrow(() -> new ConflictoException("Esa línea no es de esta venta"));
+            detalle.devolver(cantidad, reingresa);
+            resumen.add(cantidad + " x " + detalle.nombre() + (reingresa ? "" : " (no vuelve al inventario)"));
+        });
+        // se calcula sobre el acumulado para que devolverlo todo sume exactamente el total
+        BigDecimal acumulado = conDescuento(detalles.stream()
+                .map(d -> d.getPrecioUnitario().multiply(BigDecimal.valueOf(d.getCantidadDevuelta())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add));
+        var devolucion = new Devolucion(this, usuario, motivo, String.join(", ", resumen),
+                acumulado.subtract(devuelto), metodo);
+        devuelto = acumulado;
+        devoluciones.add(devolucion);
+        return devolucion;
+    }
+
+    private BigDecimal conDescuento(BigDecimal valor) {
+        return valor.multiply(BigDecimal.valueOf(100 - descuento))
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+    }
+
+    public BigDecimal getDevuelto() { return devuelto; }
+    public List<Devolucion> getDevoluciones() { return devoluciones; }
 
     public boolean isAnulada() { return anuladaEn != null; }
     public Instant getAnuladaEn() { return anuladaEn; }

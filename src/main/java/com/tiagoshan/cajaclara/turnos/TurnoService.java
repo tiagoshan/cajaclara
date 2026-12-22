@@ -56,6 +56,17 @@ public class TurnoService {
         turno.mover(salida ? valor.negate() : valor, motivo.strip());
     }
 
+    /**
+     * Anota la salida del efectivo devuelto en el turno abierto de quien vendió o, si no tiene, en el de
+     * quien hace la devolución. Devuelve falso si ninguno tiene turno.
+     */
+    public boolean sacarPorDevolucion(String vendedor, String quien, BigDecimal monto, String motivo) {
+        var turno = turnos.findByCajeroNombreAndCerradoEnIsNull(vendedor)
+                .or(() -> turnos.findByCajeroNombreAndCerradoEnIsNull(quien));
+        turno.ifPresent(t -> t.mover(monto.negate(), motivo));
+        return turno.isPresent();
+    }
+
     public void cerrar(Long id, String usuario, boolean admin, BigDecimal contado, String nota) {
         Turno turno = abiertoDe(id, usuario, admin);
         String limpia = nota == null || nota.isBlank() ? null : nota.strip();

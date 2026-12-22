@@ -63,9 +63,11 @@
             <td th:text="${v.clienteNombre} ?: 'Consumidor final'">cliente</td>
             <td th:text="${v.cajero}">cajero</td>
             <td><span class="badge" th:classappend="${v.anulada} ? 'badge-off' : 'badge-ok'"
-                      th:text="${v.anulada} ? 'ANULADA' : ${v.metodoPago}">EFECTIVO</span></td>
+                      th:text="${v.anulada} ? 'ANULADA' : ${v.metodoPago}">EFECTIVO</span>
+              <span class="badge badge-warn" th:if="${v.devuelto.signum() > 0}"
+                    th:text="${v.neto.signum() == 0} ? 'DEVUELTA' : 'DEV. PARCIAL'">DEV.</span></td>
             <td class="align-right num" th:text="${v.unidades}">1</td>
-            <td class="align-right money total" style="font-weight: 600;" th:text="${@dinero.formato(v.total)}">0</td>
+            <td class="align-right money total" style="font-weight: 600;" th:text="${@dinero.formato(v.neto)}">0</td>
             <td class="align-right"><a th:href="@{/ventas/{id}(id=${v.id})}" class="btn btn-ghost btn-sm">Ver detalle</a></td>
           </tr>
           <tr th:if="${#lists.isEmpty(ventas)}">

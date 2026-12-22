@@ -17,7 +17,7 @@ public record Ganancia(BigDecimal vendido, BigDecimal costo, int unidadesSinCost
         for (VentaRespuesta venta : ventas) {
             for (VentaRespuesta.Linea linea : venta.lineas()) {
                 if (linea.costoUnitario() == null) {
-                    sinCosto += linea.cantidad();
+                    sinCosto += linea.cantidadNeta();
                 } else {
                     vendido = vendido.add(linea.neto(venta.descuento()));
                     costo = costo.add(linea.costoTotal());
