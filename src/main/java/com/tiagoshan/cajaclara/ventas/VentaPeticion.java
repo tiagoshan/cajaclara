@@ -2,6 +2,7 @@ package com.tiagoshan.cajaclara.ventas;
 
 import java.math.BigDecimal;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -43,6 +44,17 @@ public record VentaPeticion(@NotEmpty @Size(max = 100) List<@NotNull @Valid Line
         return texto == null || texto.isBlank() ? null : texto.strip();
     }
 
-    public record Linea(@NotNull Long productoId, @NotNull @Min(1) @Max(10000) Integer cantidad) {
+    /** {@code nombre} y {@code precio} solo se envían si el cajero los cambió para esta factura. */
+    public record Linea(@NotNull Long productoId, @NotNull @Min(1) @Max(10000) Integer cantidad,
+            @Size(max = 120) String nombre,
+            @DecimalMin("0.01") @Digits(integer = 10, fraction = 2) BigDecimal precio) {
+
+        public Linea {
+            nombre = limpiar(nombre);
+        }
+
+        public Linea(Long productoId, Integer cantidad) {
+            this(productoId, cantidad, null, null);
+        }
     }
 }

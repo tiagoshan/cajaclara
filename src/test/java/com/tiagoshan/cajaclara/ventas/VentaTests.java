@@ -236,4 +236,32 @@ class VentaTests {
         assertThat(guardada.neto(venta.descuento())).isEqualByComparingTo("1800.00");
         assertThat(new tools.jackson.databind.ObjectMapper().writeValueAsString(venta)).doesNotContain("costo");
     }
+
+    @Test
+    void conOtroNombreNoSeDescuentaNiSeDevuelveStock() {
+        Producto p = producto("EDIT-1", 5);
+
+        VentaRespuesta venta = servicio.registrar(CAJERO, new VentaPeticion(List.of(
+                new VentaPeticion.Linea(p.getId(), 8, "Pegante Gallito", new BigDecimal("1500")), linea(p, 2))));
+
+        assertThat(stockDe(p)).isEqualTo(3);
+        assertThat(venta.total()).isEqualByComparingTo("14000");
+        assertThat(venta.lineas()).extracting(VentaRespuesta.Linea::producto)
+                .containsExactlyInAnyOrder("Pegante Gallito", "Producto EDIT-1");
+
+        servicio.anular(venta.id(), CAJERO, "Devolución");
+        assertThat(stockDe(p)).isEqualTo(5);
+    }
+
+    @Test
+    void cambiarSoloElPrecioSiDescuentaStock() {
+        Producto p = producto("EDIT-2", 5);
+
+        VentaRespuesta venta = servicio.registrar(CAJERO, new VentaPeticion(List.of(
+                new VentaPeticion.Linea(p.getId(), 2, null, new BigDecimal("800")))));
+
+        assertThat(stockDe(p)).isEqualTo(3);
+        assertThat(venta.total()).isEqualByComparingTo("1600");
+        assertThat(venta.lineas().get(0).precioLista()).isEqualByComparingTo("1000");
+    }
 }

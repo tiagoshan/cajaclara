@@ -21,7 +21,8 @@ function fotoDelTicket() {
   return {
     id: Date.now() + '-' + Math.random().toString(36).slice(2),
     hora: new Date().toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }),
-    lineas: [...ticket].map(([id, l]) => ({ id, nombre: l.nombre, cantidad: l.cantidad })),
+    lineas: [...ticket].map(([id, l]) => ({ id, productoId: l.productoId, nombre: l.nombre, cantidad: l.cantidad,
+      precio: l.precio !== l.lista ? l.precio : null })),
     total: totalConDescuento(),
     descuento,
     metodo: porId('metodo-pago').value,
@@ -62,14 +63,20 @@ function retomar(id) {
   const avisos = [];
   limpiarTicket();
   venta.lineas.forEach(l => {
-    const d = tarjetas.find(t => t.dataset.id === l.id)?.dataset;
-    const stock = d ? Number(d.stock) : 0;
-    if (stock <= 0) {
+    const d = tarjetas.find(t => t.dataset.id === (l.productoId || l.id))?.dataset;
+    const linea = d && nuevaLinea(d);
+    // el nombre y el precio cambiados a mano se conservan
+    if (linea && l.id.includes('~')) {
+      linea.nombre = l.nombre;
+      if (l.precio !== null) linea.precio = l.precio;
+    }
+    if (!linea || tope(linea) <= 0) {
       avisos.push(l.nombre + ' ya no está disponible');
       return;
     }
-    if (l.cantidad > stock) avisos.push('de ' + d.nombre + ' solo quedan ' + stock);
-    ticket.set(l.id, { nombre: d.nombre, precio: Number(d.precio), stock, cantidad: Math.min(l.cantidad, stock) });
+    if (l.cantidad > tope(linea)) avisos.push('de ' + linea.nombre + ' solo quedan ' + tope(linea));
+    linea.cantidad = Math.min(l.cantidad, tope(linea));
+    ticket.set(l.id, linea);
   });
   elegirDescuento(venta.descuento);
   ponerMetodo(venta.metodo);

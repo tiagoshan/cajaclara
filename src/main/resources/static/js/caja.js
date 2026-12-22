@@ -5,8 +5,8 @@ const formato = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'C
 
 function agregarProductoDesdeBoton(boton) {
   const d = boton.dataset;
-  const linea = ticket.get(d.id) || { nombre: d.nombre, precio: Number(d.precio), stock: Number(d.stock), cantidad: 0 };
-  if (linea.cantidad >= linea.stock) {
+  const linea = ticket.get(d.id) || nuevaLinea(d);
+  if (linea.cantidad >= tope(linea)) {
     mostrarEstado('No hay más unidades de ' + linea.nombre + '.', false);
     return;
   }
@@ -17,22 +17,100 @@ function agregarProductoDesdeBoton(boton) {
   volarAlTicket(boton);
 }
 
+// Lo que se cambia aquí vale solo para esta factura; el catálogo no se toca.
+function nuevaLinea(d) {
+  const precio = Number(d.precio);
+  return { productoId: d.id, original: d.nombre, nombre: d.nombre, lista: precio, precio, stock: Number(d.stock), cantidad: 0 };
+}
+
+// Con otro nombre es otro artículo: no sale del inventario, así que su stock no lo limita.
+const esOtro = linea => linea.nombre.toLowerCase() !== linea.original.toLowerCase();
+const tope = linea => esOtro(linea) ? 10000 : linea.stock;
+let editando = null;
+let ediciones = 0;
+
+function guardarEdicion(clave, nombre, precio) {
+  const linea = ticket.get(clave);
+  const nueva = { ...linea, nombre: nombre.trim() || linea.original, precio };
+  const editada = esOtro(nueva) || nueva.precio !== nueva.lista;
+  let destino = editada ? (clave === nueva.productoId ? nueva.productoId + '~' + Date.now() + '-' + ++ediciones : clave) : nueva.productoId;
+  // si vuelve a ser igual al catálogo, se une con la línea normal
+  if (destino !== clave && ticket.has(destino)) nueva.cantidad += ticket.get(destino).cantidad;
+  const recortada = nueva.cantidad > tope(nueva);
+  nueva.cantidad = Math.min(nueva.cantidad, tope(nueva));
+  const lineas = [...ticket].filter(([k]) => k !== destino || k === clave)
+    .map(([k, l]) => k === clave ? [destino, nueva] : [k, l]);
+  ticket.clear();
+  lineas.forEach(([k, l]) => ticket.set(k, l));
+  editando = null;
+  mostrarEstado(recortada ? 'Solo hay ' + nueva.stock + ' de ' + nueva.original + '.' : '', false);
+  pintarTicket(destino);
+}
+
+function editor(clave, linea) {
+  const caja = crear('div', '', 'ticket-line editor');
+  const nombre = crear('input', '', 'input');
+  const precio = crear('input', '', 'input money');
+  const aviso = crear('p', '', 'editor-aviso');
+  nombre.value = linea.nombre;
+  nombre.maxLength = 120;
+  nombre.setAttribute('aria-label', 'Nombre en esta factura');
+  precio.type = 'number';
+  precio.min = '0.01';
+  precio.step = '0.01';
+  precio.value = linea.precio;
+  precio.setAttribute('aria-label', 'Precio unitario en esta factura');
+  const avisar = () => {
+    const otro = esOtro({ ...linea, nombre: nombre.value.trim() || linea.original });
+    aviso.textContent = otro ? 'Otro artículo: no se descuenta del stock de ' + linea.original + '.'
+      : 'Se descuenta del stock de ' + linea.original + '.';
+    aviso.classList.toggle('otro', otro);
+  };
+  const guardar = () => {
+    if (!(Number(precio.value) >= 0.01)) return precio.focus();
+    guardarEdicion(clave, nombre.value, Math.round(Number(precio.value) * 100) / 100);
+  };
+  const cancelar = () => { editando = null; pintarTicket(); };
+  const listo = crear('button', 'Aplicar', 'btn btn-primary btn-sm');
+  const no = crear('button', 'Cancelar', 'btn btn-ghost btn-sm');
+  listo.type = no.type = 'button';
+  listo.onclick = guardar;
+  no.onclick = cancelar;
+  nombre.oninput = avisar;
+  caja.onkeydown = e => {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); guardar(); }
+    if (e.key === 'Escape') { e.stopPropagation(); cancelar(); }
+  };
+  avisar();
+  caja.append(nombre, precio, aviso, no, listo);
+  return caja;
+}
+
 function fijarCantidad(id, cantidad) {
   const linea = ticket.get(id);
-  const n = Math.min(Math.max(Math.trunc(cantidad) || 0, 0), linea.stock);
-  if (cantidad > linea.stock) mostrarEstado('Solo hay ' + linea.stock + ' de ' + linea.nombre + '.', false);
+  const n = Math.min(Math.max(Math.trunc(cantidad) || 0, 0), tope(linea));
+  if (cantidad > tope(linea)) mostrarEstado('Solo hay ' + linea.stock + ' de ' + linea.nombre + '.', false);
   else mostrarEstado('');
-  if (n === 0) ticket.delete(id);
-  else linea.cantidad = n;
+  if (n === 0) {
+    botarLinea(document.querySelector('.ticket-line[data-clave="' + id + '"]'));
+    ticket.delete(id);
+  } else linea.cantidad = n;
   pintarTicket();
 }
 
 function limpiarTicket() {
   ticket.clear();
+  editando = null;
   elegirDescuento(0);
   recibido.value = '';
   mostrarEstado('');
   pintarTicket();
+}
+
+// El botón de la cesta: igual que limpiar, pero a la vista de todos.
+function botarTicket() {
+  if (ticket.size > 0) arrugarTicket(document.getElementById('ticket-lineas'));
+  limpiarTicket();
 }
 
 // Se usa textContent (nunca innerHTML) para que un nombre de producto no pueda inyectar código.
@@ -49,7 +127,12 @@ function pintarTicket(idNuevo) {
   let total = 0;
   ticket.forEach((linea, id) => {
     total += linea.precio * linea.cantidad;
+    if (id === editando) {
+      contenedor.append(editor(id, linea));
+      return;
+    }
     const fila = crear('div', '', id === idNuevo ? 'ticket-line es-nueva' : 'ticket-line');
+    fila.dataset.clave = id;
     const paso = crear('div', '', 'cantidad');
     const menos = crear('button', '−');
     const mas = crear('button', '+');
@@ -64,7 +147,18 @@ function pintarTicket(idNuevo) {
     mas.onclick = () => fijarCantidad(id, linea.cantidad + 1);
     campo.onchange = () => fijarCantidad(id, Number(campo.value));
     paso.append(menos, campo, mas);
-    fila.append(crear('span', linea.nombre, 'ticket-nombre'), paso,
+    const nombre = crear('button', linea.nombre, 'ticket-nombre');
+    nombre.type = 'button';
+    nombre.title = 'Cambiar nombre o precio solo en esta factura';
+    nombre.onclick = () => {
+      editando = id;
+      pintarTicket();
+      contenedor.querySelector('.editor input').select();
+    };
+    if (esOtro(linea) || linea.precio !== linea.lista) {
+      nombre.append(crear('small', esOtro(linea) ? 'No descuenta stock' : 'Precio cambiado', 'editada'));
+    }
+    fila.append(nombre, paso,
                 crear('span', formato.format(linea.precio * linea.cantidad), 'money'));
     contenedor.append(fila);
   });
@@ -147,7 +241,12 @@ async function confirmarVenta() {
         clienteNombre: document.getElementById('cliente-nombre').value,
         clienteDocumento: document.getElementById('cliente-documento').value,
         recibido: recibido.value === '' ? null : Number(recibido.value),
-        lineas: [...ticket].map(([id, l]) => ({ productoId: Number(id), cantidad: l.cantidad }))
+        lineas: [...ticket.values()].map(l => ({
+          productoId: Number(l.productoId),
+          cantidad: l.cantidad,
+          nombre: esOtro(l) ? l.nombre : null,
+          precio: l.precio !== l.lista ? l.precio : null
+        }))
       })
     });
     const cuerpo = await respuesta.json().catch(() => ({}));
@@ -205,7 +304,7 @@ buscador.addEventListener('keydown', e => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === '/' && document.activeElement !== buscador) {
+  if (e.key === '/' && !e.target.matches('input, textarea')) {
     e.preventDefault();
     buscador.focus();
   }

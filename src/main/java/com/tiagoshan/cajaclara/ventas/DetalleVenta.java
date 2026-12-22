@@ -37,21 +37,34 @@ public class DetalleVenta {
     @Column(name = "costo_unitario")
     private BigDecimal costoUnitario;
 
+    @Column(name = "nombre_editado")
+    private String nombreEditado;
+
+    @Column(name = "precio_lista")
+    private BigDecimal precioLista;
+
     protected DetalleVenta() {
     }
 
-    DetalleVenta(Venta venta, Producto producto, int cantidad) {
+    DetalleVenta(Venta venta, Producto producto, int cantidad, String nombre, BigDecimal precio) {
         this.venta = venta;
         this.producto = producto;
         this.cantidad = cantidad;
-        this.precioUnitario = producto.getPrecio();
-        this.costoUnitario = producto.getCosto();
+        this.nombreEditado = nombre;
+        this.precioUnitario = precio == null ? producto.getPrecio() : precio;
+        this.precioLista = nombre == null && precio == null ? null : producto.getPrecio();
+        // de otro artículo no se sabe el costo
+        this.costoUnitario = nombre == null ? producto.getCosto() : null;
     }
 
     public BigDecimal subtotal() {
         return precioUnitario.multiply(BigDecimal.valueOf(cantidad));
     }
 
+    /** Con nombre propio es un artículo distinto: el del inventario no salió de la tienda. */
+    public boolean esOtroArticulo() { return nombreEditado != null; }
+    public String nombre() { return esOtroArticulo() ? nombreEditado : producto.getNombre(); }
+    public BigDecimal getPrecioLista() { return precioLista; }
     public Producto getProducto() { return producto; }
     public int getCantidad() { return cantidad; }
     public BigDecimal getCostoUnitario() { return costoUnitario; }

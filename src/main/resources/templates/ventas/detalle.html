@@ -57,7 +57,11 @@
         </thead>
         <tbody>
           <tr th:each="d : ${venta.detalles}">
-            <td style="font-weight: 600;" th:text="${d.productoNombre}">Producto</td>
+            <td style="font-weight: 600;">
+              <span th:text="${d.productoNombre}">Producto</span>
+              <small class="editada" th:if="${d.precioLista != null}"
+                     th:text="'Editado en caja · en catálogo: ' + ${d.productoBase} + ', ' + ${@dinero.formato(d.precioLista)}">Editado</small>
+            </td>
             <td class="align-right num" th:text="${d.cantidad}">1</td>
             <td class="align-right money" th:text="${@dinero.formato(d.precioUnitario)}">0.00</td>
             <td class="align-right money" style="font-weight: 600;" th:text="${@dinero.formato(d.subtotal)}">0.00</td>

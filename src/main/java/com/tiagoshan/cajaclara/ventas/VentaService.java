@@ -12,9 +12,11 @@ import com.tiagoshan.cajaclara.usuarios.Usuario;
 import com.tiagoshan.cajaclara.usuarios.UsuarioRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Pageable;
@@ -49,31 +51,45 @@ public class VentaService {
         Usuario cajero = usuarios.findByNombre(nombreCajero)
                 .orElseThrow(() -> new NoEncontradoException("No existe el usuario " + nombreCajero));
 
-        // Si un producto viene en varias líneas, se suman las cantidades.
-        Map<Long, Integer> cantidades = peticion.lineas().stream().collect(Collectors.toMap(
-                VentaPeticion.Linea::productoId, VentaPeticion.Linea::cantidad, Integer::sum, TreeMap::new));
-
-        Map<Long, Producto> bloqueados = productos.bloquearParaVenta(cantidades.keySet()).stream()
+        Map<Long, Producto> bloqueados = productos.bloquearParaVenta(
+                        new TreeSet<>(peticion.lineas().stream().map(VentaPeticion.Linea::productoId).toList())).stream()
                 .collect(Collectors.toMap(Producto::getId, Function.identity()));
 
-        Venta venta = new Venta(cajero, peticion.metodoPago());
-        cantidades.forEach((id, cantidad) -> {
-            Producto producto = bloqueados.get(id);
+        // Las líneas iguales se juntan; un nombre o precio distinto las mantiene aparte.
+        Map<Renglon, Integer> renglones = new LinkedHashMap<>();
+        for (VentaPeticion.Linea linea : peticion.lineas()) {
+            Producto producto = bloqueados.get(linea.productoId());
             if (producto == null) {
-                throw new NoEncontradoException("No existe el producto " + id);
+                throw new NoEncontradoException("No existe el producto " + linea.productoId());
             }
             if (!producto.isActivo()) {
                 throw new ConflictoException("El producto " + producto.getNombre() + " está desactivado");
             }
-            producto.descontar(cantidad);
-            venta.agregar(producto, cantidad);
+            String nombre = producto.getNombre().equalsIgnoreCase(linea.nombre()) ? null : linea.nombre();
+            BigDecimal precio = linea.precio() == null || linea.precio().compareTo(producto.getPrecio()) == 0
+                    ? null : linea.precio().setScale(2);
+            renglones.merge(new Renglon(producto.getId(), nombre, precio), linea.cantidad(), Integer::sum);
+        }
+
+        Venta venta = new Venta(cajero, peticion.metodoPago());
+        Map<Long, Integer> salidas = new TreeMap<>();
+        renglones.forEach((renglon, cantidad) -> {
+            Producto producto = bloqueados.get(renglon.productoId());
+            if (renglon.nombre() == null) {
+                producto.descontar(cantidad);
+                salidas.merge(producto.getId(), cantidad, Integer::sum);
+            }
+            venta.agregar(producto, cantidad, renglon.nombre(), renglon.precio());
         });
         venta.cerrar(peticion.descuento(), peticion.recibido());
         venta.facturar(consecutivos.siguienteFactura(), peticion.clienteNombre(), peticion.clienteDocumento());
         ventas.save(venta);
-        cantidades.forEach((id, cantidad) -> movimientos.save(new Movimiento(bloqueados.get(id),
+        salidas.forEach((id, cantidad) -> movimientos.save(new Movimiento(bloqueados.get(id),
                 TipoMovimiento.VENTA, -cantidad, nombreCajero, "Venta " + venta.factura())));
         return VentaRespuesta.de(venta);
+    }
+
+    private record Renglon(Long productoId, String nombre, BigDecimal precio) {
     }
 
     /** Anula la venta y devuelve las unidades al inventario, todo en una transacción. */
@@ -85,7 +101,7 @@ public class VentaService {
         Map<Long, Producto> bloqueados = productos.bloquearParaVenta(
                         venta.getDetalles().stream().map(d -> d.getProducto().getId()).toList()).stream()
                 .collect(Collectors.toMap(Producto::getId, Function.identity()));
-        venta.getDetalles().forEach(d -> {
+        venta.getDetalles().stream().filter(d -> !d.esOtroArticulo()).forEach(d -> {
             Producto producto = bloqueados.get(d.getProducto().getId());
             producto.reponer(d.getCantidad());
             movimientos.save(new Movimiento(producto, TipoMovimiento.ANULACION, d.getCantidad(), usuario,

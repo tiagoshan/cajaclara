@@ -12,7 +12,7 @@ public record VentaRespuesta(Long id, Instant fecha, String cajero, BigDecimal t
 
     /** El costo no se publica en el JSON: la respuesta del cobro también la recibe el cajero. */
     public record Linea(Long productoId, String producto, int cantidad, BigDecimal precioUnitario, BigDecimal subtotal,
-            @JsonIgnore BigDecimal costoUnitario) {
+            @JsonIgnore BigDecimal costoUnitario, String productoBase, BigDecimal precioLista) {
 
         /** Lo que de verdad se cobró por la línea, ya con el descuento de la venta. */
         public BigDecimal neto(int descuento) {
@@ -28,8 +28,9 @@ public record VentaRespuesta(Long id, Instant fecha, String cajero, BigDecimal t
     static VentaRespuesta de(Venta venta) {
         return new VentaRespuesta(venta.getId(), venta.getFecha(), venta.getCajero().getNombre(), venta.getTotal(),
                 venta.getDetalles().stream()
-                        .map(d -> new Linea(d.getProducto().getId(), d.getProducto().getNombre(), d.getCantidad(),
-                                d.getPrecioUnitario(), d.subtotal(), d.getCostoUnitario()))
+                        .map(d -> new Linea(d.getProducto().getId(), d.nombre(), d.getCantidad(),
+                                d.getPrecioUnitario(), d.subtotal(), d.getCostoUnitario(),
+                                d.getPrecioLista() == null ? null : d.getProducto().getNombre(), d.getPrecioLista()))
                         .toList(), venta.getMetodoPago(), venta.subtotal(), venta.getDescuento(), venta.getRecibido(),
                 venta.cambio(), venta.isAnulada(), venta.getMotivoAnulacion(), venta.getAnuladaPor(),
                 venta.factura(), venta.getClienteNombre(), venta.getClienteDocumento());

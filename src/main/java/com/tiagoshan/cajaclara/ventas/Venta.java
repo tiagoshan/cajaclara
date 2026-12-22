@@ -90,8 +90,8 @@ public class Venta {
     public String getClienteDocumento() { return clienteDocumento; }
 
     /** Añade una línea con el precio vigente y actualiza el total. */
-    public void agregar(Producto producto, int cantidad) {
-        DetalleVenta detalle = new DetalleVenta(this, producto, cantidad);
+    public void agregar(Producto producto, int cantidad, String nombre, BigDecimal precio) {
+        DetalleVenta detalle = new DetalleVenta(this, producto, cantidad, nombre, precio);
         detalles.add(detalle);
         total = total.add(detalle.subtotal());
     }
