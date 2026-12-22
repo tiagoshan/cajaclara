@@ -1,5 +1,6 @@
 package com.tiagoshan.cajaclara.web;
 
+import com.tiagoshan.cajaclara.auditoria.PinService;
 import com.tiagoshan.cajaclara.comun.ConflictoException;
 import com.tiagoshan.cajaclara.pos.Ajustes;
 import com.tiagoshan.cajaclara.pos.PuntoDeVentaService;
@@ -19,7 +20,10 @@ public class ConfiguracionController {
 
     private final ComercioService comercio;
 
-    public ConfiguracionController(PuntoDeVentaService pos, ComercioService comercio) {
+    private final PinService pines;
+
+    public ConfiguracionController(PuntoDeVentaService pos, ComercioService comercio, PinService pines) {
+        this.pines = pines;
         this.comercio = comercio;
         this.pos = pos;
     }
@@ -28,6 +32,7 @@ public class ConfiguracionController {
     public String pantalla(Model model) {
         model.addAttribute("estado", pos.estado());
         model.addAttribute("comercio", comercio.actual());
+        model.addAttribute("hayPin", pines.configurado());
         return "configuracion";
     }
 
@@ -51,6 +56,12 @@ public class ConfiguracionController {
             @RequestParam String direccion, @RequestParam String telefono, RedirectAttributes redireccion) {
         return hacer(redireccion, "Datos del comercio guardados.",
                 () -> comercio.guardar(new Negocio(nombre, nit, direccion, telefono)));
+    }
+
+    @PostMapping("/configuracion/pin")
+    public String guardarPin(@RequestParam String pin, @RequestParam String repetido,
+            RedirectAttributes redireccion) {
+        return hacer(redireccion, "PIN de autorización guardado.", () -> pines.guardar(pin, repetido));
     }
 
     @PostMapping("/configuracion/prueba")

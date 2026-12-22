@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragmentos :: cabeza('Auditoría')}"></head>
+<body class="app-shell">
+  <header th:replace="~{fragmentos :: barra('auditoria')}"></header>
+
+  <main class="container" style="max-width: 980px;">
+    <div class="page-head anim-rise">
+      <div>
+        <h1>Auditoría</h1>
+        <p>Quién hizo qué y cuándo. Se muestran los 200 registros más recientes.</p>
+      </div>
+    </div>
+
+    <nav class="chips anim-rise" aria-label="Filtrar por tipo">
+      <a class="chip" th:href="@{/auditoria}" th:classappend="${elegida == null} ? 'is-on'">Todo</a>
+      <a class="chip" th:each="a : ${acciones}" th:href="@{/auditoria(accion=${a.name()})}"
+         th:classappend="${elegida == a} ? 'is-on'" th:text="${a.etiqueta()}">Tipo</a>
+    </nav>
+
+    <section class="card anim-rise">
+      <p class="auth-sub" th:if="${registros.isEmpty()}">Aún no hay registros.</p>
+      <ol class="bitacora" th:unless="${registros.isEmpty()}">
+        <li th:each="r : ${registros}" th:classappend="'tipo-' + ${r.tipo}">
+          <div class="bitacora-cabeza">
+            <strong th:text="${r.accion}">Acción</strong>
+            <span th:text="${r.usuario}">usuario</span>
+            <time class="num" th:text="${r.fecha}">fecha</time>
+          </div>
+          <p th:text="${r.detalle}">detalle</p>
+        </li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

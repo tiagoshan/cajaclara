@@ -14,7 +14,8 @@ import java.util.List;
 /** El cliente solo dice qué y cuánto: el precio y el total los pone el servidor. */
 public record VentaPeticion(@NotEmpty @Size(max = 100) List<@NotNull @Valid Linea> lineas, MetodoPago metodoPago,
         @Min(0) @Max(50) Integer descuento, @DecimalMin("0") BigDecimal recibido,
-        @Size(max = 120) String clienteNombre, @Size(max = 30) String clienteDocumento) {
+        @Size(max = 120) String clienteNombre, @Size(max = 30) String clienteDocumento,
+        @Size(max = 8) String pin) {
 
     /** Si no se indica el método de pago, es efectivo. */
     public VentaPeticion {
@@ -29,15 +30,15 @@ public record VentaPeticion(@NotEmpty @Size(max = 100) List<@NotNull @Valid Line
     }
 
     public VentaPeticion(List<Linea> lineas) {
-        this(lineas, null, null, null, null, null);
+        this(lineas, null, null, null, null, null, null);
     }
 
     public VentaPeticion(List<Linea> lineas, MetodoPago metodoPago) {
-        this(lineas, metodoPago, null, null, null, null);
+        this(lineas, metodoPago, null, null, null, null, null);
     }
 
     public VentaPeticion(List<Linea> lineas, MetodoPago metodoPago, Integer descuento, BigDecimal recibido) {
-        this(lineas, metodoPago, descuento, recibido, null, null);
+        this(lineas, metodoPago, descuento, recibido, null, null, null);
     }
 
     private static String limpiar(String texto) {

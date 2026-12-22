@@ -2,6 +2,9 @@ package com.tiagoshan.cajaclara.productos;
 
 import java.util.List;
 import org.springframework.security.core.context.SecurityContextHolder;
+import com.tiagoshan.cajaclara.auditoria.Accion;
+import com.tiagoshan.cajaclara.auditoria.AuditoriaService;
+import java.math.BigDecimal;
 import com.tiagoshan.cajaclara.comun.ConflictoException;
 import com.tiagoshan.cajaclara.comun.NoEncontradoException;
 import com.tiagoshan.cajaclara.comun.Pagina;
@@ -17,7 +20,11 @@ public class ProductoService {
 
     private final MovimientoRepository movimientos;
 
-    public ProductoService(ProductoRepository productos, MovimientoRepository movimientos) {
+    private final AuditoriaService auditoria;
+
+    public ProductoService(ProductoRepository productos, MovimientoRepository movimientos,
+            AuditoriaService auditoria) {
+        this.auditoria = auditoria;
         this.productos = productos;
         this.movimientos = movimientos;
     }
@@ -79,6 +86,9 @@ public class ProductoService {
             throw codigoRepetido(datos.codigo());
         }
         int antes = producto.getStock();
+        BigDecimal precioAntes = producto.getPrecio();
+        BigDecimal costoAntes = producto.getCosto();
+        boolean activoAntes = producto.isActivo();
         producto.actualizar(datos.codigo(), datos.nombre(), datos.precio(), datos.stock());
         if (datos.categoria() != null) {
             producto.categorizar(datos.categoria());
@@ -95,16 +105,39 @@ public class ProductoService {
         if (producto.getStock() != antes) {
             anotar(producto, TipoMovimiento.AJUSTE, producto.getStock() - antes, "Edición del producto");
         }
+        auditarCambio(producto, "precio", precioAntes, producto.getPrecio());
+        auditarCambio(producto, "costo", costoAntes, producto.getCosto());
+        if (activoAntes != producto.isActivo()) {
+            auditar(producto, producto.isActivo() ? "reactivado" : "desactivado");
+        }
         return ProductoRespuesta.de(producto);
     }
 
     public void quitarCosto(Long id) {
-        buscar(id).costear(null);
+        Producto producto = buscar(id);
+        BigDecimal antes = producto.getCosto();
+        producto.costear(null);
+        auditarCambio(producto, "costo", antes, null);
     }
 
     /** No se borra: se desactiva para conservar el historial de ventas. */
     public void desactivar(Long id) {
-        buscar(id).desactivar();
+        Producto producto = buscar(id);
+        if (producto.isActivo()) {
+            producto.desactivar();
+            auditar(producto, "desactivado");
+        }
+    }
+
+    private void auditarCambio(Producto producto, String campo, BigDecimal antes, BigDecimal ahora) {
+        boolean igual = antes == null || ahora == null ? antes == ahora : antes.compareTo(ahora) == 0;
+        if (!igual) {
+            auditar(producto, campo + " de " + AuditoriaService.pesos(antes) + " a " + AuditoriaService.pesos(ahora));
+        }
+    }
+
+    private void auditar(Producto producto, String cambio) {
+        auditoria.anotar(AuditoriaService.usuarioActual(), Accion.PRODUCTO, producto.getNombre() + ": " + cambio);
     }
 
     private Producto buscar(Long id) {

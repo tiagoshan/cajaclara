@@ -1,5 +1,6 @@
 package com.tiagoshan.cajaclara.comun;
 
+import com.tiagoshan.cajaclara.auditoria.AutorizacionRequeridaException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -24,6 +25,13 @@ public class ManejadorDeErrores extends ResponseEntityExceptionHandler {
     @ExceptionHandler(NoEncontradoException.class)
     ProblemDetail noEncontrado(NoEncontradoException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(AutorizacionRequeridaException.class)
+    ProblemDetail sinAutorizacion(AutorizacionRequeridaException e) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
+        problema.setProperty("pinRequerido", true);
+        return problema;
     }
 
     @ExceptionHandler(ConflictoException.class)

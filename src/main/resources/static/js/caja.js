@@ -265,7 +265,7 @@ async function cotizar() {
   }
 }
 
-async function confirmarVenta() {
+async function confirmarVenta(pin) {
   if (ticket.size === 0) {
     mostrarEstado('Agrega al menos un producto.', false);
     return;
@@ -280,19 +280,28 @@ async function confirmarVenta() {
         // token CSRF que Thymeleaf ya puso en el formulario de "Salir"
         'X-CSRF-TOKEN': document.querySelector('input[name="_csrf"]').value
       },
-      body: JSON.stringify(datosDelTicket())
+      body: JSON.stringify({ ...datosDelTicket(), pin: pin || null })
     });
     const cuerpo = await respuesta.json().catch(() => ({}));
+    if (cuerpo.pinRequerido) {
+      // el servidor decide cuándo hace falta; aquí solo se pregunta y se reintenta el cobro
+      if (tecladoPin.abierto()) tecladoPin.error(cuerpo.detail);
+      else tecladoPin.abrir(cuerpo.detail.replace(/^.*autorizar: /, ''), confirmarVenta);
+      return;
+    }
     if (!respuesta.ok) {
+      tecladoPin.cerrar();
       mostrarEstado(cuerpo.detail || 'No se pudo registrar la venta. Recarga la página.', false);
       return;
     }
+    await tecladoPin.exito();
     // se recarga para ver el stock y las ventas del día actualizados
     sessionStorage.setItem('ultimoRecibo', cuerpo.id);
     sessionStorage.setItem('ultimaVenta', cuerpo.factura + ' registrada: ' + formato.format(cuerpo.total)
       + (cuerpo.cambio ? '. Entregar cambio: ' + formato.format(cuerpo.cambio) : ''));
     location.reload();
   } catch (e) {
+    tecladoPin.cerrar();
     mostrarEstado('No hay conexión con el servidor.', false);
   } finally {
     boton.disabled = false;
@@ -402,6 +411,7 @@ cliente.addEventListener('keydown', e => {
 document.addEventListener('click', e => { if (!cliente.contains(e.target)) cliente.open = false; });
 
 escucharLector(codigo => {
+  if (tecladoPin.abierto()) return;
   const tarjeta = tarjetas.find(t => t.dataset.sku.toLowerCase() === codigo.toLowerCase());
   if (!tarjeta) mostrarEstado('No hay un producto con el código ' + codigo + '.', false);
   else if (tarjeta.disabled) mostrarEstado(tarjeta.dataset.nombre + ' está agotado.', false);

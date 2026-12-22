@@ -28,6 +28,16 @@
       <div class="filtros-acciones"><button type="submit" class="btn btn-primary">Guardar datos</button></div>
     </form>
 
+    <form class="card ajustes comercio anim-rise" th:action="@{/configuracion/pin}" method="post">
+      <h2>PIN de autorización</h2>
+      <p class="auth-sub" th:text="${hayPin} ? 'Ya hay un PIN. Escribe uno nuevo para cambiarlo.' : 'Aún no hay PIN: los cajeros no pueden cambiar precios, nombres ni dar descuentos mayores al 5 %.'">PIN</p>
+      <div class="field"><label for="pin">PIN nuevo (4 a 8 números)</label>
+        <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" class="input" required autocomplete="new-password"></div>
+      <div class="field"><label for="repetido">Repite el PIN</label>
+        <input id="repetido" name="repetido" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" class="input" required autocomplete="new-password"></div>
+      <div class="filtros-acciones"><button type="submit" class="btn btn-primary">Guardar PIN</button></div>
+    </form>
+
     <div class="kpi-grid anim-stagger">
       <div class="kpi dispositivo" id="tarjeta-impresora" th:classappend="${estado.enUso != null} ? 'conectado'">
         <div class="kpi-label">Impresora de recibos</div>

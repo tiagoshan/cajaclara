@@ -32,7 +32,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** Las cuatro reglas de una venta. */
-@SpringBootTest
+@SpringBootTest(properties = "app.pin-autorizacion=1111")
 @AutoConfigureMockMvc
 @Import(PostgresDePrueba.class)
 class VentaTests {
@@ -163,7 +163,7 @@ class VentaTests {
     void aplicaElDescuentoYCalculaElCambio() {
         Producto p = producto("D-1", 5);
         VentaRespuesta venta = servicio.registrar(CAJERO, new VentaPeticion(List.of(linea(p, 2)),
-                MetodoPago.EFECTIVO, 10, new BigDecimal("5000")));
+                MetodoPago.EFECTIVO, 10, new BigDecimal("5000"), null, null, "1111"));
 
         assertThat(venta.subtotal()).isEqualByComparingTo("2000");
         assertThat(venta.total()).isEqualByComparingTo("1800");
@@ -225,7 +225,7 @@ class VentaTests {
         p = productos.save(p);
 
         VentaRespuesta venta = servicio.registrar(CAJERO, new VentaPeticion(List.of(linea(p, 2)), MetodoPago.TARJETA,
-                10, null, null, null));
+                10, null, null, null, "1111"));
         Producto despues = productos.findById(p.getId()).orElseThrow();
         despues.costear(new BigDecimal("900.00"));
         productos.save(despues);
@@ -242,7 +242,8 @@ class VentaTests {
         Producto p = producto("EDIT-1", 5);
 
         VentaRespuesta venta = servicio.registrar(CAJERO, new VentaPeticion(List.of(
-                new VentaPeticion.Linea(p.getId(), 8, "Pegante Gallito", new BigDecimal("1500")), linea(p, 2))));
+                new VentaPeticion.Linea(p.getId(), 8, "Pegante Gallito", new BigDecimal("1500")), linea(p, 2)),
+                null, null, null, null, null, "1111"));
 
         assertThat(stockDe(p)).isEqualTo(3);
         assertThat(venta.total()).isEqualByComparingTo("14000");
@@ -258,7 +259,8 @@ class VentaTests {
         Producto p = producto("EDIT-2", 5);
 
         VentaRespuesta venta = servicio.registrar(CAJERO, new VentaPeticion(List.of(
-                new VentaPeticion.Linea(p.getId(), 2, null, new BigDecimal("800")))));
+                new VentaPeticion.Linea(p.getId(), 2, null, new BigDecimal("800"))),
+                null, null, null, null, null, "1111"));
 
         assertThat(stockDe(p)).isEqualTo(3);
         assertThat(venta.total()).isEqualByComparingTo("1600");

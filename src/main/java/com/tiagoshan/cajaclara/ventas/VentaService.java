@@ -1,5 +1,9 @@
 package com.tiagoshan.cajaclara.ventas;
 
+import com.tiagoshan.cajaclara.auditoria.Accion;
+import com.tiagoshan.cajaclara.auditoria.AuditoriaService;
+import com.tiagoshan.cajaclara.auditoria.PinService;
+import com.tiagoshan.cajaclara.usuarios.Rol;
 import com.tiagoshan.cajaclara.productos.Movimiento;
 import com.tiagoshan.cajaclara.productos.MovimientoRepository;
 import com.tiagoshan.cajaclara.productos.TipoMovimiento;
@@ -13,6 +17,7 @@ import com.tiagoshan.cajaclara.usuarios.Usuario;
 import com.tiagoshan.cajaclara.usuarios.UsuarioRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +25,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,9 +41,16 @@ public class VentaService {
     private final MovimientoRepository movimientos;
     private final Consecutivos consecutivos;
     private final TurnoService turnos;
+    private final PinService pines;
+    private final AuditoriaService auditoria;
+    private final int descuentoSinPin;
 
     public VentaService(VentaRepository ventas, ProductoRepository productos, UsuarioRepository usuarios,
-            MovimientoRepository movimientos, Consecutivos consecutivos, TurnoService turnos) {
+            MovimientoRepository movimientos, Consecutivos consecutivos, TurnoService turnos,
+            PinService pines, AuditoriaService auditoria, @Value("${app.descuento-sin-pin:5}") int descuentoSinPin) {
+        this.pines = pines;
+        this.auditoria = auditoria;
+        this.descuentoSinPin = descuentoSinPin;
         this.turnos = turnos;
         this.consecutivos = consecutivos;
         this.movimientos = movimientos;
@@ -57,6 +70,10 @@ public class VentaService {
         Map<Long, Producto> bloqueados = porId(productos.bloquearParaVenta(
                 new TreeSet<>(peticion.lineas().stream().map(VentaPeticion.Linea::productoId).toList())));
         Map<Renglon, Integer> renglones = renglones(peticion, bloqueados);
+        String cambios = cambiosSensibles(renglones, bloqueados, peticion.descuento());
+        if (cambios != null && cajero.getRol() != Rol.ADMIN) {
+            pines.exigir(nombreCajero, peticion.pin(), cambios);
+        }
 
         Venta venta = new Venta(cajero, peticion.metodoPago());
         Map<Long, Integer> salidas = new TreeMap<>();
@@ -71,9 +88,32 @@ public class VentaService {
         venta.cerrar(peticion.descuento(), peticion.recibido());
         venta.facturar(consecutivos.siguienteFactura(), peticion.clienteNombre(), peticion.clienteDocumento());
         ventas.save(venta);
+        if (cambios != null) {
+            auditoria.anotar(nombreCajero, Accion.CAMBIO_EN_CAJA, "Venta " + venta.factura() + ": " + cambios
+                    + (cajero.getRol() == Rol.ADMIN ? "" : " (autorizado con PIN)"));
+        }
         salidas.forEach((id, cantidad) -> movimientos.save(new Movimiento(bloqueados.get(id),
                 TipoMovimiento.VENTA, -cantidad, nombreCajero, "Venta " + venta.factura())));
         return VentaRespuesta.de(venta);
+    }
+
+    /** Describe lo que se aparta del catálogo, o devuelve nulo si nada necesita autorización. */
+    private String cambiosSensibles(Map<Renglon, Integer> renglones, Map<Long, Producto> catalogo, int descuento) {
+        List<String> cambios = new ArrayList<>();
+        renglones.forEach((r, cantidad) -> {
+            Producto p = catalogo.get(r.productoId());
+            if (r.nombre() != null) {
+                cambios.add(cantidad + " × " + p.getNombre() + " vendido como «" + r.nombre() + "»");
+            }
+            if (r.precio() != null) {
+                cambios.add(cantidad + " × " + p.getNombre() + " de " + AuditoriaService.pesos(p.getPrecio())
+                        + " a " + AuditoriaService.pesos(r.precio()));
+            }
+        });
+        if (descuento > descuentoSinPin) {
+            cambios.add("descuento del " + descuento + " %");
+        }
+        return cambios.isEmpty() ? null : String.join("; ", cambios);
     }
 
     /** Los mismos precios y totales de una venta, pero no se guarda nada ni se mueve el stock. */
@@ -123,6 +163,8 @@ public class VentaService {
         Venta venta = ventas.bloquear(id)
                 .orElseThrow(() -> new NoEncontradoException("No existe la venta " + id));
         venta.anular(usuario, motivo.trim());
+        auditoria.anotar(usuario, Accion.ANULACION, "Venta " + venta.factura() + " por "
+                + AuditoriaService.pesos(venta.getTotal()) + ". Motivo: " + motivo.trim());
 
         Map<Long, Producto> bloqueados = productos.bloquearParaVenta(
                         venta.getDetalles().stream().map(d -> d.getProducto().getId()).toList()).stream()
@@ -160,6 +202,9 @@ public class VentaService {
         }
         boolean sinTurno = metodo == MetodoPago.EFECTIVO && !turnos.sacarPorDevolucion(
                 venta.getCajero().getNombre(), usuario, devolucion.getMonto(), "Devolución " + venta.factura());
+        auditoria.anotar(usuario, Accion.DEVOLUCION, "Venta " + venta.factura() + ": se devolvieron "
+                + AuditoriaService.pesos(devolucion.getMonto()) + " en " + metodo.name().toLowerCase()
+                + (reingresa ? "" : " (no volvió al inventario)") + ". Motivo: " + motivo.strip());
         return new Reintegro(devolucion.getMonto(), metodo, sinTurno);
     }
 

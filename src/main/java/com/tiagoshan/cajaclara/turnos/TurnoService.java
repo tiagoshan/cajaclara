@@ -1,5 +1,7 @@
 package com.tiagoshan.cajaclara.turnos;
 
+import com.tiagoshan.cajaclara.auditoria.Accion;
+import com.tiagoshan.cajaclara.auditoria.AuditoriaService;
 import com.tiagoshan.cajaclara.comun.ConflictoException;
 import com.tiagoshan.cajaclara.comun.NoEncontradoException;
 import com.tiagoshan.cajaclara.usuarios.UsuarioRepository;
@@ -24,8 +26,11 @@ public class TurnoService {
     private final TurnoRepository turnos;
     private final VentaRepository ventas;
     private final UsuarioRepository usuarios;
+    private final AuditoriaService auditoria;
 
-    public TurnoService(TurnoRepository turnos, VentaRepository ventas, UsuarioRepository usuarios) {
+    public TurnoService(TurnoRepository turnos, VentaRepository ventas, UsuarioRepository usuarios,
+            AuditoriaService auditoria) {
+        this.auditoria = auditoria;
         this.turnos = turnos;
         this.ventas = ventas;
         this.usuarios = usuarios;
@@ -73,7 +78,14 @@ public class TurnoService {
         if (limpia != null && limpia.length() > 200) {
             throw new ConflictoException("La nota es demasiado larga");
         }
-        turno.cerrar(arqueo(turno), valor(contado), limpia, usuario);
+        Arqueo arqueo = arqueo(turno);
+        BigDecimal real = valor(contado);
+        turno.cerrar(arqueo, real, limpia, usuario);
+        BigDecimal diferencia = real.subtract(arqueo.esperado());
+        auditoria.anotar(usuario, Accion.CIERRE_DE_TURNO, "Turno de " + turno.getCajero().getNombre()
+                + ": esperado " + AuditoriaService.pesos(arqueo.esperado()) + ", contado "
+                + AuditoriaService.pesos(real) + (diferencia.signum() == 0 ? ", cuadrado"
+                : (diferencia.signum() > 0 ? ", sobran " : ", faltan ") + AuditoriaService.pesos(diferencia.abs())));
     }
 
     @Transactional(readOnly = true)
