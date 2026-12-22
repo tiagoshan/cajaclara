@@ -8,7 +8,7 @@ Sistema de inventario y caja para una tienda pequeña. El administrador gestiona
 
 | Sección | Opciones |
 |---|---|
-| **Caja** | Filtro por categoría, cantidades editables, descuento, cálculo del cambio y recibo para impresora térmica, datos del cliente y lector de códigos |
+| **Caja** | Ventas en espera, filtro por categoría, cantidades editables, descuento, cálculo del cambio y recibo para impresora térmica, datos del cliente y lector de códigos |
 | **Ventas** | Filtros por fecha, método y estado; anulación con devolución del stock; exportación a CSV |
 | **Productos** | Precio de compra y margen, búsqueda, filtros, orden por columna, ajuste de stock e historial de movimientos |
 | **Configuración** | Datos del comercio, elección de la impresora, prueba de impresión y cajón |
@@ -39,6 +39,12 @@ Java 17 · Spring Boot · Spring Security (JWT) · Spring Data JPA · Thymeleaf 
 | Todo cambio de stock deja rastro | Ventas, anulaciones y ajustes se guardan como movimientos |
 
 Cada regla tiene su prueba en [`VentaTests`](src/test/java/com/tiagoshan/cajaclara/ventas/VentaTests.java).
+
+## Ventas en espera
+
+El botón del reloj (**Poner en espera**) aparta el ticket a medias para atender a otra persona. Al tocarlo se retoma, y si había otro ticket abierto, los dos se intercambian.
+
+Se guardan en el navegador de esa caja, separadas por usuario. No apartan stock ni consumen número de factura: al retomar se usan los precios y existencias del momento, y la caja avisa si algo cambió.
 
 ## Recibo e impresión POS
 

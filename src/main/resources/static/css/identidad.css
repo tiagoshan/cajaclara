@@ -348,3 +348,15 @@ tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .margen p { margin: 0 0 0.45rem; font-size: 0.9rem; font-weight: 600; }
 .margen.pierde p, .en-perdida { color: var(--danger); }
 .margen.pierde .reparto-costo { background: var(--danger); }
+
+/* ---- Ventas en espera: talones de tiquete ---- */
+.espera { display: flex; align-items: center; gap: 0.45rem; margin-top: 0.6rem; padding-bottom: 4px; overflow-x: auto; }
+.espera-titulo { flex: none; font-size: 0.75rem; font-weight: 700; color: var(--warn); }
+.talon { flex: none; display: flex; align-items: stretch; background: var(--warn-soft); border: 1px dashed var(--warn);
+  border-radius: var(--radius-sm); animation: riseIn 260ms var(--ease-out) backwards; }
+.talon button { border: 0; background: none; color: var(--ink); cursor: pointer; }
+.talon-abrir { display: flex; flex-direction: column; align-items: flex-start; padding: 0.25rem 0.6rem; font-size: 0.75rem; }
+.talon-abrir strong { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; }
+.talon-quitar { padding: 0 0.5rem; border-left: 1px dashed var(--warn) !important; }
+.talon-quitar.seguro { color: var(--danger); font-size: 0.75rem; font-weight: 700; }
+.icono { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

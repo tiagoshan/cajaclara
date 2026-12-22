@@ -47,10 +47,15 @@
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <h2 style="margin: 0; font-size: 1.1rem;">Ticket actual</h2>
           <div>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="limpiarTicket()">Limpiar</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="dejarEnEspera()" title="Poner en espera" aria-label="Poner en espera">
+              <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="limpiarTicket()" title="Limpiar el ticket" aria-label="Limpiar el ticket">
+              <svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
             <button type="button" class="btn btn-ghost btn-sm solo-movil" data-ticket="cerrar">Cerrar</button>
           </div>
         </div>
+
+        <div id="en-espera" class="espera" role="group" aria-label="Ventas en espera" hidden></div>
 
         <div id="ticket-lineas" class="ticket-lines">
           <p class="auth-sub" style="margin: 1rem 0; text-align: center;">Aún no hay artículos en el ticket.</p>
@@ -130,5 +135,6 @@
   <script th:src="@{/js/lector.js}"></script>
   <script th:src="@{/js/imprimir.js}"></script>
   <script th:src="@{/js/caja.js}"></script>
+  <script th:src="@{/js/espera.js}"></script>
 </body>
 </html>
