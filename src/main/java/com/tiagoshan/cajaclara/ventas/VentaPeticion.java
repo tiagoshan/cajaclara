@@ -15,7 +15,9 @@ import java.util.List;
 public record VentaPeticion(@NotEmpty @Size(max = 100) List<@NotNull @Valid Linea> lineas, MetodoPago metodoPago,
         @Min(0) @Max(50) Integer descuento, @DecimalMin("0") BigDecimal recibido,
         @Size(max = 120) String clienteNombre, @Size(max = 30) String clienteDocumento,
-        @Size(max = 8) String pin) {
+        @Size(max = 8) String pin,
+        @DecimalMin("0") @Digits(integer = 10, fraction = 2) BigDecimal tarjeta,
+        @DecimalMin("0") @Digits(integer = 10, fraction = 2) BigDecimal transferencia) {
 
     /** Si no se indica el método de pago, es efectivo. */
     public VentaPeticion {
@@ -27,6 +29,11 @@ public record VentaPeticion(@NotEmpty @Size(max = 100) List<@NotNull @Valid Line
         }
         clienteNombre = limpiar(clienteNombre);
         clienteDocumento = limpiar(clienteDocumento);
+    }
+
+    public VentaPeticion(List<Linea> lineas, MetodoPago metodoPago, Integer descuento, BigDecimal recibido,
+            String clienteNombre, String clienteDocumento, String pin) {
+        this(lineas, metodoPago, descuento, recibido, clienteNombre, clienteDocumento, pin, null, null);
     }
 
     public VentaPeticion(List<Linea> lineas) {

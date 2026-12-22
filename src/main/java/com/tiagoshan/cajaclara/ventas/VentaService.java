@@ -85,7 +85,7 @@ public class VentaService {
             }
             venta.agregar(producto, cantidad, renglon.nombre(), renglon.precio());
         });
-        venta.cerrar(peticion.descuento(), peticion.recibido());
+        venta.cerrar(peticion.descuento(), peticion.recibido(), peticion.tarjeta(), peticion.transferencia());
         venta.facturar(consecutivos.siguienteFactura(), peticion.clienteNombre(), peticion.clienteDocumento());
         ventas.save(venta);
         if (cambios != null) {
@@ -124,7 +124,8 @@ public class VentaService {
         Map<Long, Producto> disponibles = porId(productos.findAllById(
                 peticion.lineas().stream().map(VentaPeticion.Linea::productoId).toList()));
 
-        Venta cotizacion = new Venta(cajero, peticion.metodoPago());
+        // la cotización no lleva pago: así no se exige repartirlo
+        Venta cotizacion = new Venta(cajero, MetodoPago.EFECTIVO);
         renglones(peticion, disponibles).forEach((renglon, cantidad) -> cotizacion.agregar(
                 disponibles.get(renglon.productoId()), cantidad, renglon.nombre(), renglon.precio()));
         cotizacion.cerrar(peticion.descuento(), null);

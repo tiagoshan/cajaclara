@@ -81,6 +81,7 @@
             <option value="EFECTIVO">Efectivo</option>
             <option value="TARJETA">Tarjeta</option>
             <option value="TRANSFERENCIA">Transferencia</option>
+            <option value="MIXTO">Mixto (dividir)</option>
           </select>
         </div>
 
@@ -104,6 +105,18 @@
         <div class="total-row">
           <span>Total</span>
           <span id="ticket-total" class="money">$ 0</span>
+        </div>
+
+        <div id="bloque-mixto" class="mixto" hidden>
+          <div class="field">
+            <label for="pago-tarjeta">Con tarjeta</label>
+            <input id="pago-tarjeta" type="number" min="0" step="100" inputmode="numeric" class="input money" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="pago-transferencia">Por transferencia</label>
+            <input id="pago-transferencia" type="number" min="0" step="100" inputmode="numeric" class="input money" placeholder="0">
+          </div>
+          <div class="resumen resumen-cambio"><span>En efectivo</span><span id="mixto-efectivo" class="money">$ 0</span></div>
         </div>
 
         <div id="bloque-efectivo" class="field">

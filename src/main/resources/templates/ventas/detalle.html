@@ -34,6 +34,12 @@
       <div class="kpi">
         <div class="kpi-label">Método de pago</div>
         <div class="kpi-value" style="font-size: 1.15rem;" th:text="${venta.metodoPago}">EFECTIVO</div>
+        <th:block th:if="${venta.metodoPago.name() == 'MIXTO'}">
+          <div class="pago-parte" th:each="p : ${venta.pagos}">
+            <span th:text="${#strings.capitalize(#strings.toLowerCase(p.key))}">Efectivo</span>
+            <span class="money" th:text="${@dinero.formato(p.value)}">$ 0</span>
+          </div>
+        </th:block>
       </div>
       <div class="kpi" th:if="${venta.ganancia.conocida}">
         <div class="kpi-label" th:text="${venta.ganancia.unidadesSinCosto > 0 ? 'Ganancia (parcial)' : 'Ganancia'}">Ganancia</div>
@@ -103,6 +109,7 @@
           <input name="motivo" class="input" maxlength="200" required placeholder="Motivo: cambio de opinión, defecto…" aria-label="Motivo">
           <select name="metodo" class="select" aria-label="Cómo se devuelve el dinero">
             <option th:each="m : ${T(com.tiagoshan.cajaclara.ventas.MetodoPago).values()}" th:value="${m}"
+                    th:if="${m.name() != 'MIXTO'}"
                     th:text="'Devolver en ' + ${#strings.toLowerCase(m)}" th:selected="${venta.metodoPago == m}">Efectivo</option>
           </select>
           <label class="check"><input type="checkbox" name="reingresa" value="true" checked> Vuelve al inventario</label>

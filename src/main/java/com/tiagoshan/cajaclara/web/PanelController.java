@@ -69,8 +69,8 @@ public class PanelController {
                         l.precioUnitario().multiply(BigDecimal.valueOf(l.cantidadNeta())), l.cantidadNeta()),
                         PanelController::unir)));
         Map<String, Punto> porMetodo = new LinkedHashMap<>();
-        actuales.forEach(v -> porMetodo.merge(v.metodoPago().name(),
-                new Punto(v.metodoPago().name(), v.neto(), 1), PanelController::unir));
+        actuales.forEach(v -> v.pagosNetos().forEach((metodo, monto) -> porMetodo.merge(metodo.name(),
+                new Punto(metodo.name(), monto, 1), PanelController::unir)));
 
         return new Resumen(suma(actuales), actuales.size(),
                 actuales.stream().flatMap(v -> v.lineas().stream()).mapToInt(VentaRespuesta.Linea::cantidadNeta).sum(),

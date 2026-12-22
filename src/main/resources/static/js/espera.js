@@ -26,6 +26,8 @@ function fotoDelTicket() {
     total: totalConDescuento(),
     descuento,
     metodo: porId('metodo-pago').value,
+    tarjeta: porId('pago-tarjeta').value,
+    transferencia: porId('pago-transferencia').value,
     cliente: porId('cliente-nombre').value,
     documento: porId('cliente-documento').value
   };
@@ -79,6 +81,8 @@ function retomar(id) {
     ticket.set(l.id, linea);
   });
   elegirDescuento(venta.descuento);
+  porId('pago-tarjeta').value = venta.tarjeta || '';
+  porId('pago-transferencia').value = venta.transferencia || '';
   ponerMetodo(venta.metodo);
   ponerCliente(venta.cliente, venta.documento);
   pintarTicket();

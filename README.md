@@ -9,7 +9,7 @@ Sistema de inventario y caja para una tienda pequeña. El administrador gestiona
 | Sección | Opciones |
 |---|---|
 | **Turno** | Apertura con base, entradas y salidas de efectivo, conteo por billetes y cierre imprimible |
-| **Caja** | Imprimir cotización, animaciones al borrar un artículo o el ticket, cambiar nombre o precio en una sola factura, ventas en espera, filtro por categoría, cantidades editables, descuento, cálculo del cambio y recibo para impresora térmica, datos del cliente y lector de códigos |
+| **Caja** | Cobro mixto (una factura repartida entre efectivo, tarjeta y transferencia; el cierre de caja suma cada parte), imprimir cotización, animaciones al borrar un artículo o el ticket, cambiar nombre o precio en una sola factura, ventas en espera, filtro por categoría, cantidades editables, descuento, cálculo del cambio y recibo para impresora térmica, datos del cliente y lector de códigos |
 | **Ventas** | Devoluciones parciales, filtros por fecha, método y estado; anulación con devolución del stock; exportación a CSV |
 | **Productos** | Precio de compra y margen, búsqueda, filtros, orden por columna, ajuste de stock e historial de movimientos |
 | **Auditoría** | Quién cambió precios, anuló, devolvió, cerró turnos o falló el PIN (solo administrador) |
@@ -54,6 +54,10 @@ Cada regla tiene su prueba en [`VentaTests`](src/test/java/com/tiagoshan/cajacla
 ## PIN de autorización
 
 El administrador lo crea en **Configuración** (4 a 8 números); se guarda cifrado. También se puede definir un valor inicial con la variable `APP_PIN_AUTORIZACION`. Con el perfil `demo` es `4321`. En la caja se digita en un teclado tipo cajero que aparece sobre el ticket.
+
+## Cobro mixto
+
+Con el método **Mixto** se escribe lo pagado con tarjeta y por transferencia; el resto es efectivo, y el cambio se calcula sobre esa parte. Deben intervenir al menos dos métodos. Si luego hay devoluciones, el panel las reparte en proporción.
 
 ## Ventas en espera
 

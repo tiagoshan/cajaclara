@@ -103,6 +103,7 @@ function limpiarTicket() {
   editando = null;
   elegirDescuento(0);
   recibido.value = '';
+  pagoTarjeta.value = pagoTransferencia.value = '';
   mostrarEstado('');
   pintarTicket();
 }
@@ -178,6 +179,8 @@ function pintarTicket(idNuevo) {
 }
 
 const recibido = document.getElementById('recibido');
+const pagoTarjeta = document.getElementById('pago-tarjeta');
+const pagoTransferencia = document.getElementById('pago-transferencia');
 let subtotal = 0;
 let descuento = 0;
 
@@ -191,9 +194,25 @@ function elegirDescuento(porcentaje) {
     c.classList.toggle('is-on', Number(c.dataset.descuento) === porcentaje));
 }
 
+const esMixto = () => document.getElementById('metodo-pago').value === 'MIXTO';
+
+// En un pago mixto, el efectivo es lo que no se paga con tarjeta ni transferencia.
+function parteEnEfectivo() {
+  if (!esMixto()) return totalConDescuento();
+  return Math.round((totalConDescuento() - Number(pagoTarjeta.value) - Number(pagoTransferencia.value)) * 100) / 100;
+}
+
+function pintarMixto() {
+  const resto = parteEnEfectivo();
+  const marca = document.getElementById('mixto-efectivo');
+  marca.textContent = resto < 0 ? 'Sobran ' + formato.format(-resto) : formato.format(resto);
+  marca.classList.toggle('falta', resto < 0);
+}
+
 function pintarCambio() {
+  pintarMixto();
   const cambio = document.getElementById('ticket-cambio');
-  const diferencia = recibido.value === '' ? 0 : Number(recibido.value) - totalConDescuento();
+  const diferencia = recibido.value === '' ? 0 : Number(recibido.value) - Math.max(parteEnEfectivo(), 0);
   cambio.textContent = diferencia < 0 ? 'Faltan ' + formato.format(-diferencia) : formato.format(diferencia);
   cambio.classList.toggle('falta', diferencia < 0);
 }
@@ -206,13 +225,17 @@ document.getElementById('descuentos').addEventListener('click', e => {
 document.getElementById('billetes').addEventListener('click', e => {
   const b = e.target.dataset.billete;
   if (!b) return;
-  recibido.value = b === 'exacto' ? totalConDescuento() : b;
+  recibido.value = b === 'exacto' ? Math.max(parteEnEfectivo(), 0) : b;
   pintarCambio();
 });
 recibido.addEventListener('input', pintarCambio);
 document.getElementById('metodo-pago').addEventListener('change', e => {
-  document.getElementById('bloque-efectivo').hidden = e.target.value !== 'EFECTIVO';
+  document.getElementById('bloque-efectivo').hidden = !['EFECTIVO', 'MIXTO'].includes(e.target.value);
+  document.getElementById('bloque-mixto').hidden = !esMixto();
+  pintarCambio();
 });
+pagoTarjeta.addEventListener('input', pintarCambio);
+pagoTransferencia.addEventListener('input', pintarCambio);
 
 function mostrarEstado(mensaje, ok) {
   const estado = document.getElementById('estado-cobro');
@@ -228,6 +251,8 @@ function datosDelTicket() {
     clienteNombre: document.getElementById('cliente-nombre').value,
     clienteDocumento: document.getElementById('cliente-documento').value,
     recibido: recibido.value === '' ? null : Number(recibido.value),
+    tarjeta: esMixto() ? Number(pagoTarjeta.value) : null,
+    transferencia: esMixto() ? Number(pagoTransferencia.value) : null,
     lineas: [...ticket.values()].map(l => ({
       productoId: Number(l.productoId),
       cantidad: l.cantidad,

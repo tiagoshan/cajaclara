@@ -131,8 +131,7 @@ public class TurnoService {
                 .filter(v -> !v.isAnulada()).toList();
         BigDecimal[] porMetodo = new BigDecimal[MetodoPago.values().length];
         for (MetodoPago m : MetodoPago.values()) {
-            porMetodo[m.ordinal()] = suyas.stream().filter(v -> v.getMetodoPago() == m)
-                    .map(v -> v.getTotal()).reduce(BigDecimal.ZERO, BigDecimal::add);
+            porMetodo[m.ordinal()] = suyas.stream().map(v -> v.pagado(m)).reduce(BigDecimal.ZERO, BigDecimal::add);
         }
         BigDecimal entradas = turno.getMovimientos().stream().map(MovimientoCaja::getMonto)
                 .filter(m -> m.signum() > 0).reduce(BigDecimal.ZERO, BigDecimal::add);

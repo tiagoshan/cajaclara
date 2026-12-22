@@ -60,7 +60,7 @@ public class ReciboController {
         if (sinImpresora || (automatico && !ajustes.imprimirAlCobrar())) {
             return new Resultado(false, sinImpresora, null);
         }
-        boolean cajon = automatico && ajustes.abrirCajon() && venta.metodoPago() == MetodoPago.EFECTIVO;
+        boolean cajon = automatico && ajustes.abrirCajon() && venta.pagos().containsKey(MetodoPago.EFECTIVO);
         try {
             pos.enviar(ticket(venta, ajustes.columnas(), cajon));
             return new Resultado(true, false, "Recibo enviado a la impresora.");
@@ -136,6 +136,9 @@ public class ReciboController {
                     .centrado("Precios sujetos a cambio").cortar().bytes();
         }
         t.fila("Pago", v.metodoPago().name());
+        if (v.metodoPago() == MetodoPago.MIXTO) {
+            v.pagos().forEach((metodo, monto) -> t.fila("  " + metodo.name(), dinero.formato(monto)));
+        }
         if (v.recibido() != null) {
             t.fila("Recibido", dinero.formato(v.recibido())).fila("Cambio", dinero.formato(v.cambio()));
         }

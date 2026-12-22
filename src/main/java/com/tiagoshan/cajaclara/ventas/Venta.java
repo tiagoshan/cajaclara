@@ -57,6 +57,15 @@ public class Venta {
     @Column(name = "metodo_pago")
     private MetodoPago metodoPago;
 
+    @Column(name = "pago_efectivo")
+    private BigDecimal pagoEfectivo;
+
+    @Column(name = "pago_tarjeta")
+    private BigDecimal pagoTarjeta;
+
+    @Column(name = "pago_transferencia")
+    private BigDecimal pagoTransferencia;
+
     @Column(name = "anulada_en")
     private Instant anuladaEn;
 
@@ -113,14 +122,53 @@ public class Venta {
 
     /** Se llama después de añadir todas las líneas. */
     public void cerrar(int porcentaje, BigDecimal efectivo) {
+        cerrar(porcentaje, efectivo, null, null);
+    }
+
+    /** En una venta mixta se indica lo pagado sin efectivo; el efectivo es lo que falta para el total. */
+    public void cerrar(int porcentaje, BigDecimal efectivo, BigDecimal tarjeta, BigDecimal transferencia) {
         descuento = porcentaje;
         total = conDescuento(total);
-        if (metodoPago == MetodoPago.EFECTIVO && efectivo != null) {
-            if (efectivo.compareTo(total) < 0) {
-                throw new ConflictoException("El efectivo recibido no alcanza para cubrir el total");
+        if (metodoPago == MetodoPago.MIXTO) {
+            repartir(tarjeta == null ? BigDecimal.ZERO : tarjeta,
+                    transferencia == null ? BigDecimal.ZERO : transferencia);
+        }
+        BigDecimal enEfectivo = pagado(MetodoPago.EFECTIVO);
+        if (enEfectivo.signum() > 0 && efectivo != null) {
+            if (efectivo.compareTo(enEfectivo) < 0) {
+                throw new ConflictoException("El efectivo recibido no alcanza para cubrir "
+                        + (metodoPago == MetodoPago.MIXTO ? "la parte en efectivo" : "el total"));
             }
             recibido = efectivo;
         }
+    }
+
+    private void repartir(BigDecimal tarjeta, BigDecimal transferencia) {
+        BigDecimal resto = total.subtract(tarjeta).subtract(transferencia);
+        if (resto.signum() < 0) {
+            throw new ConflictoException("La tarjeta y la transferencia suman más que el total");
+        }
+        long partes = java.util.stream.Stream.of(resto, tarjeta, transferencia).filter(v -> v.signum() > 0).count();
+        if (partes < 2) {
+            throw new ConflictoException("Un pago mixto necesita al menos dos métodos");
+        }
+        pagoEfectivo = resto;
+        pagoTarjeta = tarjeta;
+        pagoTransferencia = transferencia;
+    }
+
+    /** Cuánto del total se pagó con ese método. */
+    public BigDecimal pagado(MetodoPago metodo) {
+        if (metodoPago != MetodoPago.MIXTO) {
+            return metodo == metodoPago ? total : BigDecimal.ZERO;
+        }
+        BigDecimal parte = switch (metodo) {
+            case EFECTIVO -> pagoEfectivo;
+            case TARJETA -> pagoTarjeta;
+            case TRANSFERENCIA -> pagoTransferencia;
+            case MIXTO -> null;
+        };
+        return parte == null ? BigDecimal.ZERO : parte;
     }
 
     /** La venta no se borra: queda marcada para que el historial cuadre. */
@@ -144,6 +192,9 @@ public class Venta {
         }
         if (cantidades.isEmpty()) {
             throw new ConflictoException("Elige al menos un artículo para devolver");
+        }
+        if (metodo == MetodoPago.MIXTO) {
+            throw new ConflictoException("Elige un solo método para devolver el dinero");
         }
         List<String> resumen = new ArrayList<>();
         cantidades.forEach((id, cantidad) -> {
@@ -181,7 +232,7 @@ public class Venta {
     }
 
     public BigDecimal cambio() {
-        return recibido == null ? null : recibido.subtract(total);
+        return recibido == null ? null : recibido.subtract(pagado(MetodoPago.EFECTIVO));
     }
 
     public int getDescuento() { return descuento; }
