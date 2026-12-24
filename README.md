@@ -148,3 +148,7 @@ Las pruebas levantan su propio PostgreSQL con Testcontainers, así que Docker de
 - Integración con datáfono
 - Facturación electrónica a través de un proveedor autorizado por la DIAN
 - Despliegue
+
+## Licencia
+
+© 2026 Omar Shantiago Díaz Barbosa. Todos los derechos reservados. El código no puede usarse, modificarse ni redistribuirse sin autorización. Las librerías de terceros conservan sus propias licencias.
